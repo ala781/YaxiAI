@@ -1,6 +1,4 @@
 
-import os
-import io
 import json
 import logging
 from pathlib import Path
@@ -148,43 +146,4 @@ async def inspect(file: UploadFile = File(...)):
 
 @app.get("/api/report")
 def report():
-    if not last_result:
-        raise HTTPException(404, "No inspection available")
-
-    try:
-        buffer = io.BytesIO()
-        pdf = canvas.Canvas(buffer)
-
-        pdf.setTitle("YAXI.AI Inspection Report")
-        pdf.setFont("Helvetica-Bold", 18)
-        pdf.drawString(40, 800, "YAXI.AI BLACKSITE")
-
-        pdf.setFont("Helvetica", 10)
-        y = 765
-
-        for key, value in last_result.items():
-            if y < 60:
-                pdf.showPage()
-                y = 800
-                pdf.setFont("Helvetica", 10)
-
-            line = f"{key}: {str(value)}"
-            pdf.drawString(40, y, line[:110])
-            y -= 20
-
-        pdf.save()
-        buffer.seek(0)
-
-        return StreamingResponse(
-            buffer,
-            media_type="application/pdf",
-            headers={
-                "Content-Disposition":
-                "attachment; filename=yaxi_report.pdf"
-            }
-        )
-
-    except Exception:
-        logger.exception("PDF report generation failed")
-        raise HTTPException(500, "Report generation failed")
-
+    if not last_result
