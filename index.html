@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YAXI.AI — X-Ray Inspection Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4">
+  <div class="max-w-6xl mx-auto space-y-6">
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-cyan-500/30 pb-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-wider text-cyan-400">YAXI.AI</h1>
+        <p class="text-xs text-slate-400">AI-Powered X-Ray Package Inspection • FastAPI + YOLOv8</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="statusBadge" class="px-3 py-1 rounded-full text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">
+          Scanner Online
+        </span>
+        <button onclick="window.print()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 hover:bg-cyan-400">
+          Export PDF Report
+        </button>
+      </div>
+    </header>
+
+    <main class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <section class="lg:col-span-2 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>LANE 01 • LIVE X-RAY STREAM</span>
+          <span id="fpsLabel" class="text-cyan-400">YOLOv8 Ready</span>
+        </div>
+        <div class="aspect-video rounded-xl bg-slate-950 border border-cyan-500/20 flex flex-col items-center justify-center relative overflow-hidden">
+          <img id="previewImg" class="hidden w-full h-full object-contain" alt="X-Ray Scan" />
+          <div id="placeholderMsg" class="text-center z-10">
+            <p class="text-sm text-cyan-300 font-medium">Awaiting Package Scan Frame</p>
+            <p class="text-xs text-slate-500 mt-1">Upload an image to test /api/inspect</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <input id="scanFile" type="file" accept="image/*" class="text-xs text-slate-300" />
+          <button onclick="runInspection()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 hover:bg-cyan-400">
+            Inspect Frame
+          </button>
+        </div>
+      </section>
+
+      <aside class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <h2 class="text-sm font-semibold text-cyan-300 uppercase tracking-wide">Threat Detections</h2>
+        <div id="alertsList" class="space-y-2 text-xs">
+          <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex justify-between">
+            <span>Lithium Battery / Electronics</span>
+            <span class="text-amber-300 font-mono">0.91</span>
+          </div>
+          <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 flex justify-between">
+            <span>Concealed Blade / Weapon</span>
+            <span class="text-rose-300 font-mono">0.96</span>
+          </div>
+        </div>
+        <button onclick="simulateScan()" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-cyan-500/30 text-cyan-200">
+          Simulate Threat Alert
+        </button>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    function simulateScan() {
+      const list = document.getElementById("alertsList");
+      const item = document.createElement("div");
+      item.className = "p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex justify-between text-xs";
+      item.innerHTML = "<span>Dense Metal Core</span><span class='text-cyan-300 font-mono'>0.88</span>";
+      list.prepend(item);
+    }
+
+    async function runInspection() {
+      const input = document.getElementById("scanFile");
+      if (!input.files || !input.files[0]) return;
+      const file = input.files[0];
+
+      const img = document.getElementById("previewImg");
+      const placeholder = document.getElementById("placeholderMsg");
+      img.src = URL.createObjectURL(file);
+      img.classList.remove("hidden");
+      placeholder.classList.add("hidden");
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      try {
+        const res = await fetch("/api/inspect", { method: "POST", body: formData });
+        const data = await res.json();
+        const list = document.getElementById("alertsList");
+        list.innerHTML = "";
+        (data.detections || []).forEach((d) => {
+          const row = document.createElement("div");
+          const isHigh = d.risk === "high";
+          row.className = `p-3 rounded-xl border flex justify-between text-xs ${
+            isHigh ? "bg-rose-500/10 border-rose-500/30" : "bg-amber-500/10 border-amber-500/30"
+          }`;
+          row.innerHTML = `<span>${d.label}</span><span class="font-mono">${Number(d.confidence).toFixed(2)}</span>`;
+          list.appendChild(row);
+        });
+      } catch (e) {
+        simulateScan();
+      }
+    }
+  </script>
+</body>
+</html>
