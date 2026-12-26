@@ -4,7 +4,7 @@ import io
 import json
 
 from fastapi import FastAPI, UploadFile, File, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from google import genai
 from google.genai import types
 from reportlab.pdfgen import canvas
@@ -19,11 +19,9 @@ client = genai.Client(api_key=API_KEY) if API_KEY else None
 last_result = {}
 
 PROMPT = """
-You are YAXI.AI, an advanced visual inspection AI.
+You are YAXI.AI, a professional visual inspection AI.
 
-Analyze the uploaded image carefully.
-
-Return ONLY valid JSON:
+Analyze the uploaded image and return ONLY valid JSON:
 {
   "image_type": "ordinary_photo or xray_image or unknown",
   "object_count": 0,
@@ -33,38 +31,34 @@ Return ONLY valid JSON:
       "label": "object name",
       "count": 1,
       "anomaly": false,
-      "reason": "short explanation",
+      "reason": "explanation",
       "confidence": 0.95,
-      "bbox_2d": [100, 100, 300, 300]
+      "bbox_2d": [100,100,300,300]
     }
   ],
   "summary": "inspection summary",
   "limitations": "what cannot be confirmed"
 }
 
-RULES:
-- Identify and count visible objects.
+Rules:
+- Count visible objects only.
 - Never invent hidden objects.
 - Mark unusual objects for human review.
-- Unknown objects must be labeled unknown.
-- Never call an ordinary photo an X-ray.
+- Never claim ordinary photos are X-rays.
 - Be honest about uncertainty.
 - Bounding boxes use coordinates from 0 to 1000.
 """
 
 @app.get("/")
 def home():
-    return {
-        "system": "YAXI.AI BLACKSITE",
-        "status": "ONLINE",
-        "version": "1.0"
-    }
+    return FileResponse("scanner.html")
 
 
 @app.get("/api/status")
 def status():
     return {
-        "ai": "READY" if client else "API KEY MISSING",
+        "system": "YAXI.AI BLACKSITE",
+        "status": "ONLINE" if client else "API KEY MISSING",
         "model": MODEL
     }
 
@@ -84,7 +78,7 @@ async def inspect(file: UploadFile = File(...)):
     data = await file.read()
 
     if not data or len(data) > 10 * 1024 * 1024:
-        raise HTTPException(400, "Invalid image or file exceeds 10 MB")
+        raise HTTPException(400, "Invalid image or exceeds 10 MB")
 
     try:
         response = client.models.generate_content(
@@ -127,23 +121,19 @@ def report():
     pdf = canvas.Canvas(buffer)
 
     pdf.setTitle("YAXI.AI Inspection Report")
-
-    pdf.setFont("Helvetica-Bold", 20)
+    pdf.setFont("Helvetica-Bold", 18)
     pdf.drawString(40, 800, "YAXI.AI BLACKSITE")
 
-    pdf.setFont("Helvetica", 12)
-    pdf.drawString(40, 775, "VISUAL INSPECTION REPORT")
-
-    y = 735
+    pdf.setFont("Helvetica", 11)
+    y = 765
 
     for key, value in last_result.items():
-        line = f"{key}: {str(value)}"
-
         if y < 60:
             pdf.showPage()
             y = 800
+            pdf.setFont("Helvetica", 11)
 
-        pdf.drawString(40, y, line[:110])
+        pdf.drawString(40, y, f"{key}: {str(value)}"[:110])
         y -= 22
 
     pdf.save()
@@ -157,3 +147,4 @@ def report():
             "attachment; filename=yaxi_report.pdf"
         }
     )
+
