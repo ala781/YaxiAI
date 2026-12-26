@@ -1,0 +1,473 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050505">
+<title>YAXI.AI | BLACKSITE</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#050505;
+--panel:#0b0b0b;
+--line:#252525;
+--white:#f4f4f4;
+--muted:#777;
+--green:#cfcfcf;
+}
+body{
+background:var(--bg);
+color:var(--white);
+font-family:Arial,Helvetica,sans-serif;
+min-height:100vh;
+letter-spacing:.4px;
+}
+header{
+height:68px;
+border-bottom:1px solid var(--line);
+display:flex;
+align-items:center;
+justify-content:space-between;
+padding:0 20px;
+}
+.brand{
+font-size:20px;
+font-weight:900;
+letter-spacing:3px;
+}
+.brand span{color:#777}
+.status{
+font-size:10px;
+letter-spacing:2px;
+color:#aaa;
+}
+.dot{
+display:inline-block;
+width:7px;height:7px;
+background:#ddd;
+border-radius:50%;
+margin-right:7px;
+box-shadow:0 0 10px #fff;
+}
+main{
+max-width:850px;
+margin:auto;
+padding:35px 18px 50px;
+}
+.eyebrow{
+color:#888;
+font-size:10px;
+letter-spacing:4px;
+margin-bottom:12px;
+}
+h1{
+font-size:clamp(27px,7vw,43px);
+letter-spacing:2px;
+font-weight:800;
+}
+.subtitle{
+color:#777;
+font-size:11px;
+letter-spacing:2px;
+margin-top:10px;
+line-height:1.8;
+}
+.line{
+height:1px;
+background:var(--line);
+margin:25px 0;
+}
+.panel{
+background:var(--panel);
+border:1px solid var(--line);
+padding:16px;
+margin-bottom:16px;
+}
+.panel-title{
+font-size:10px;
+letter-spacing:3px;
+color:#999;
+margin-bottom:16px;
+}
+.upload{
+min-height:250px;
+border:1px dashed #444;
+display:flex;
+align-items:center;
+justify-content:center;
+flex-direction:column;
+gap:13px;
+cursor:pointer;
+text-align:center;
+padding:20px;
+position:relative;
+overflow:hidden;
+}
+.upload:hover{border-color:#aaa}
+.upload-icon{
+font-size:42px;
+color:#ddd;
+}
+.upload strong{
+font-size:13px;
+letter-spacing:2px;
+}
+.upload small{
+font-size:10px;
+color:#777;
+letter-spacing:1px;
+}
+#preview{
+display:none;
+max-width:100%;
+max-height:350px;
+object-fit:contain;
+}
+#fileInput{display:none}
+.scanline{
+height:1px;
+background:#aaa;
+width:100%;
+box-shadow:0 0 12px #fff;
+display:none;
+}
+button{
+width:100%;
+background:#eee;
+color:#080808;
+border:0;
+padding:17px;
+font-weight:900;
+letter-spacing:3px;
+font-size:11px;
+cursor:pointer;
+margin-top:12px;
+}
+button:disabled{
+opacity:.35;
+cursor:not-allowed;
+}
+button.secondary{
+background:#111;
+color:#eee;
+border:1px solid #444;
+}
+button:hover:not(:disabled){background:#fff}
+.metrics{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:9px;
+margin:16px 0;
+}
+.metric{
+background:#0c0c0c;
+border:1px solid var(--line);
+padding:15px 8px;
+text-align:center;
+}
+.metric b{
+display:block;
+font-size:25px;
+margin-bottom:7px;
+}
+.metric span{
+font-size:9px;
+color:#777;
+letter-spacing:1px;
+}
+#loading{
+display:none;
+text-align:center;
+padding:28px 10px;
+color:#aaa;
+font-size:11px;
+letter-spacing:3px;
+}
+.loader{
+width:32px;height:32px;
+border:2px solid #333;
+border-top-color:#fff;
+border-radius:50%;
+animation:spin 1s linear infinite;
+margin:0 auto 15px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+#results{display:none}
+.result-item{
+border:1px solid #292929;
+padding:14px;
+margin:9px 0;
+}
+.result-head{
+display:flex;
+justify-content:space-between;
+gap:10px;
+font-size:12px;
+font-weight:bold;
+}
+.result-info{
+color:#888;
+font-size:10px;
+line-height:1.8;
+margin-top:9px;
+}
+.flag{
+color:#ddd;
+border:1px solid #666;
+padding:4px 7px;
+font-size:9px;
+white-space:nowrap;
+}
+.summary{
+color:#bbb;
+font-size:12px;
+line-height:1.9;
+}
+footer{
+border-top:1px solid var(--line);
+padding:20px;
+text-align:center;
+font-size:9px;
+letter-spacing:3px;
+color:#555;
+}
+#error{
+display:none;
+color:#ddd;
+font-size:11px;
+line-height:1.8;
+padding:14px;
+border:1px solid #555;
+margin-top:12px;
+}
+@media(max-width:480px){
+main{padding:27px 13px}
+.metrics{gap:6px}
+.metric b{font-size:21px}
+header{padding:0 13px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="brand">YAXI<span>.AI</span></div>
+ <div class="status"><span class="dot"></span>SYSTEM ONLINE</div>
+</header>
+
+<main>
+
+ <div class="eyebrow">BLACKSITE DIVISION / 001</div>
+ <h1>FORENSIC<br>SCANNER</h1>
+ <p class="subtitle">
+ ADVANCED VISUAL INTELLIGENCE<br>
+ OBJECT RECOGNITION & INSPECTION SYSTEM
+ </p>
+
+ <div class="line"></div>
+
+ <section class="panel">
+  <div class="panel-title">01 / SCANNER INPUT</div>
+
+  <label class="upload" for="fileInput">
+   <div class="upload-icon">⌗</div>
+   <strong>SELECT IMAGE FOR ANALYSIS</strong>
+   <small>JPG / PNG / WEBP — MAX 10 MB</small>
+   <img id="preview" alt="Selected image">
+  </label>
+
+  <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp">
+
+  <button id="scanButton" disabled>INITIALIZE SCAN →</button>
+  <div id="loading">
+   <div class="loader"></div>
+   ANALYZING VISUAL DATA...
+  </div>
+  <div id="error"></div>
+ </section>
+
+ <section id="results">
+  <div class="panel-title">02 / INTELLIGENCE REPORT</div>
+
+  <div class="metrics">
+   <div class="metric">
+    <b id="objectCount">0</b>
+    <span>OBJECTS</span>
+   </div>
+   <div class="metric">
+    <b id="anomalyCount">0</b>
+    <span>REVIEW FLAGS</span>
+   </div>
+   <div class="metric">
+    <b id="confidence">--</b>
+    <span>CONFIDENCE</span>
+   </div>
+  </div>
+
+  <div class="panel">
+   <div class="panel-title">DETECTED OBJECTS</div>
+   <div id="objectList"></div>
+  </div>
+
+  <div class="panel">
+   <div class="panel-title">AI ANALYSIS</div>
+   <div class="summary" id="summary"></div>
+  </div>
+
+  <div class="panel">
+   <div class="panel-title">SYSTEM LIMITATIONS</div>
+   <div class="summary" id="limitations"></div>
+  </div>
+
+  <button class="secondary" id="reportButton">
+   EXPORT PDF REPORT ↓
+  </button>
+ </section>
+
+</main>
+
+<footer>
+YAXI.AI / BLACKSITE / VISUAL INTELLIGENCE
+</footer>
+
+<script>
+const fileInput = document.getElementById("fileInput");
+const preview = document.getElementById("preview");
+const scanButton = document.getElementById("scanButton");
+const loading = document.getElementById("loading");
+const results = document.getElementById("results");
+const errorBox = document.getElementById("error");
+
+let selectedFile = null;
+
+fileInput.addEventListener("change", () => {
+ const file = fileInput.files[0];
+ if (!file) return;
+
+ if (file.size > 10 * 1024 * 1024) {
+  showError("IMAGE EXCEEDS 10 MB.");
+  return;
+ }
+
+ selectedFile = file;
+ preview.src = URL.createObjectURL(file);
+ preview.style.display = "block";
+ preview.previousElementSibling.style.display = "none";
+ scanButton.disabled = false;
+ results.style.display = "none";
+ errorBox.style.display = "none";
+});
+
+function showError(message) {
+ errorBox.textContent = message;
+ errorBox.style.display = "block";
+}
+
+scanButton.addEventListener("click", async () => {
+ if (!selectedFile) return;
+
+ loading.style.display = "block";
+ scanButton.disabled = true;
+ results.style.display = "none";
+ errorBox.style.display = "none";
+
+ const formData = new FormData();
+ formData.append("file", selectedFile);
+
+ try {
+  const response = await fetch("/api/inspect", {
+   method: "POST",
+   body: formData
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+   throw new Error(data.detail || "Inspection failed");
+  }
+
+  displayResults(data);
+
+ } catch (error) {
+  showError(error.message);
+ } finally {
+  loading.style.display = "none";
+  scanButton.disabled = false;
+ }
+});
+
+function displayResults(data) {
+ results.style.display = "block";
+
+ const objects = Array.isArray(data.objects) ? data.objects : [];
+
+ document.getElementById("objectCount").textContent =
+  data.object_count ?? objects.reduce((sum, obj) => sum + (Number(obj.count) || 0), 0);
+
+ document.getElementById("anomalyCount").textContent =
+  data.anomaly_count ?? objects.filter(obj => obj.anomaly).length;
+
+ const scores = objects
+  .map(obj => Number(obj.confidence))
+  .filter(score => Number.isFinite(score));
+
+ document.getElementById("confidence").textContent =
+  scores.length
+   ? Math.round(scores.reduce((a,b) => a+b,0) / scores.length * 100) + "%"
+   : "--";
+
+ const list = document.getElementById("objectList");
+ list.replaceChildren();
+
+ if (!objects.length) {
+  list.textContent = "NO OBJECTS RETURNED.";
+ }
+
+ objects.forEach(obj => {
+  const item = document.createElement("div");
+  item.className = "result-item";
+
+  const head = document.createElement("div");
+  head.className = "result-head";
+
+  const name = document.createElement("span");
+  name.textContent = (obj.label || "UNKNOWN").toUpperCase();
+
+  const flag = document.createElement("span");
+  flag.className = "flag";
+  flag.textContent = obj.anomaly ? "REVIEW REQUIRED" : "DETECTED";
+
+  const info = document.createElement("div");
+  info.className = "result-info";
+  info.textContent =
+   "COUNT: " + (obj.count ?? 1) +
+   " | CONFIDENCE: " +
+   (Number.isFinite(Number(obj.confidence))
+    ? Math.round(Number(obj.confidence) * 100) + "%"
+    : "UNKNOWN") +
+   "\n" + (obj.reason || "");
+
+  head.append(name, flag);
+  item.append(head, info);
+  list.append(item);
+ });
+
+ document.getElementById("summary").textContent =
+  data.summary || "No summary available.";
+
+ document.getElementById("limitations").textContent =
+  data.limitations || "No additional limitations reported.";
+
+ results.scrollIntoView({behavior:"smooth"});
+}
+
+document.getElementById("reportButton").addEventListener("click", () => {
+ window.location.href = "/api/report";
+});
+</script>
+
+</body>
+</html>
