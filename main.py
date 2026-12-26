@@ -51,7 +51,8 @@ Rules:
 
 @app.get("/")
 def home():
-    return FileResponse("scanner.html")
+    from pathlib import Path
+    return FileResponse(Path(__file__).parent / "scanner.html")
 
 
 @app.get("/api/status")
