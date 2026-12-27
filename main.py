@@ -4,332 +4,260 @@ import io
 import json
 import logging
 from pathlib import Path
+from datetime import datetime, timezone
 
-from fastapi import FastAPI, UploadFile, File, HTTPException, Form
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.responses import FileResponse, StreamingResponse, JSONResponse
 from google import genai
 from google.genai import types
-from reportlab.pdfgen import canvas
 
-# ==============================
-# YAXI.AI BLACKSITE v4.0
-# ==============================
+# ==========================================
+# YAXI.AI — BLACKSITE SYSTEM
+# ==========================================
+
+BASE_DIR = Path(__file__).resolve().parent
+
+SCANNER_FILE = BASE_DIR / "scanner.html"
+TRAFFIC_FILE = BASE_DIR / "traffic.html"
+
+APP_NAME = "YAXI.AI BLACKSITE"
+VERSION = "2.0.0"
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("YAXI")
 
 app = FastAPI(
-    title="YAXI.AI BLACKSITE",
-    version="4.0.0"
+    title=APP_NAME,
+    version=VERSION,
+    description="YAXI AI Scanner and Traffic Intelligence Platform"
 )
 
-BASE_DIR = Path(__file__).resolve().parent
-SCANNER_FILE = BASE_DIR / "scanner.html"
+# ==========================================
+# AI CONFIGURATION
+# ==========================================
 
 API_KEY = os.getenv("GEMINI_API_KEY")
 MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 client = genai.Client(api_key=API_KEY) if API_KEY else None
 
-last_result = {}
+last_result = {
+    "status": "waiting",
+    "result": None,
+    "updated_at": None
+}
+
+# ==========================================
+# SYSTEM HELPERS
+# ==========================================
+
+def get_file_response(file_path: Path):
+    if not file_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail=f"Interface not found: {file_path.name}"
+        )
+    return FileResponse(file_path)
 
 
-# ==============================
-# HOME
-# ==============================
+def require_ai():
+    if client is None:
+        raise HTTPException(
+            status_code=503,
+            detail="AI service is not configured. Add GEMINI_API_KEY."
+        )
+    return client
+
+
+# ==========================================
+# MAIN INTERFACES
+# ==========================================
 
 @app.get("/")
 async def home():
-    if not SCANNER_FILE.exists():
-        raise HTTPException(
-            status_code=404,
-            detail="Scanner interface not found"
-        )
-
-    return FileResponse(SCANNER_FILE)
+    return get_file_response(SCANNER_FILE)
 
 
-# ==============================
+@app.get("/traffic")
+@app.get("/traffic.html")
+async def traffic():
+    return get_file_response(TRAFFIC_FILE)
+
+
+# ==========================================
 # SYSTEM STATUS
-# ==============================
+# ==========================================
 
 @app.get("/api/status")
-async def status():
+async def system_status():
     return {
-        "system": "YAXI.AI BLACKSITE",
-        "version": "4.0.0",
-        "status": "ONLINE" if client else "API KEY MISSING",
-        "model": MODEL,
-        "modes": ["standard", "xray"]
+        "application": APP_NAME,
+        "version": VERSION,
+        "status": "online",
+        "scanner": SCANNER_FILE.exists(),
+        "traffic": TRAFFIC_FILE.exists(),
+        "ai_configured": client is not None,
+        "vehicle_detection": "not_connected",
+        "license_plate_recognition": "not_connected",
+        "speed_estimation": "not_connected",
+        "timestamp": datetime.now(timezone.utc).isoformat()
     }
 
 
-# ==============================
-# AI PROMPTS
-# ==============================
-
-STANDARD_PROMPT = """
-You are YAXI.AI, a visual inspection assistant.
-
-Analyze the uploaded ordinary photograph.
-
-IMPORTANT:
-- Identify only objects visibly present in the image.
-- Do not claim to see inside sealed packages.
-- Do not invent hidden objects.
-- Report uncertainty clearly.
-- Flag suspicious or unclear visual details for human review.
-
-Return ONLY valid JSON using this structure:
-
-{
-  "image_type": "ordinary_photo",
-  "object_count": 0,
-  "anomaly_count": 0,
-  "confidence": "low",
-  "objects": [],
-  "summary": "",
-  "limitations": []
-}
-"""
-
-XRAY_PROMPT = """
-You are YAXI.AI, an experimental X-ray image analysis assistant.
-
-Analyze the uploaded image ONLY if it appears to be a genuine
-security or baggage X-ray image.
-
-IMPORTANT:
-- Analyze visible shapes and density patterns only.
-- Never claim certainty about concealed objects.
-- Do not identify dangerous items as confirmed facts.
-- Flag unclear or unusual regions for human review.
-- If the image is not clearly an X-ray image, say so.
-- This is experimental AI assistance, not certified security screening.
-
-Return ONLY valid JSON using this structure:
-
-{
-  "image_type": "xray_or_uncertain",
-  "object_count": 0,
-  "anomaly_count": 0,
-  "confidence": "low",
-  "objects": [],
-  "summary": "",
-  "limitations": []
-}
-"""
+@app.get("/health")
+async def health():
+    return {
+        "status": "healthy",
+        "service": APP_NAME
+    }
 
 
-# ==============================
-# IMAGE INSPECTION
-# ==============================
+# ==========================================
+# YAXI SCANNER AI
+# ==========================================
 
 @app.post("/api/inspect")
-async def inspect(
-    file: UploadFile = File(...),
-    mode: str = Form("standard")
-):
-    global last_result
+async def inspect_file(file: UploadFile = File(...)):
 
-    if not client:
-        raise HTTPException(
-            status_code=503,
-            detail="Gemini API key is not configured"
-        )
+    ai = require_ai()
 
-    if mode not in ["standard", "xray"]:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid scan mode"
-        )
+    if not file.filename:
+        raise HTTPException(400, "Filename is required")
+
+    content = await file.read()
+
+    if not content:
+        raise HTTPException(400, "Uploaded file is empty")
+
+    if len(content) > 20 * 1024 * 1024:
+        raise HTTPException(413, "File exceeds 20 MB limit")
+
+    mime_type = file.content_type or "application/octet-stream"
 
     allowed_types = [
         "image/jpeg",
         "image/png",
-        "image/webp"
+        "image/webp",
+        "application/pdf",
+        "text/plain"
     ]
 
-    if file.content_type not in allowed_types:
-        raise HTTPException(
-            status_code=400,
-            detail="Only JPG, PNG and WEBP images are supported"
-        )
-
-    image_data = await file.read()
-
-    if not image_data:
-        raise HTTPException(
-            status_code=400,
-            detail="Uploaded image is empty"
-        )
-
-    if len(image_data) > 10 * 1024 * 1024:
-        raise HTTPException(
-            status_code=413,
-            detail="Image exceeds 10 MB limit"
-        )
-
-    prompt = (
-        XRAY_PROMPT if mode == "xray"
-        else STANDARD_PROMPT
-    )
+    if mime_type not in allowed_types:
+        raise HTTPException(415, "Unsupported file type")
 
     try:
-        response = client.models.generate_content(
+        response = ai.models.generate_content(
             model=MODEL,
             contents=[
                 types.Part.from_bytes(
-                    data=image_data,
-                    mime_type=file.content_type
+                    data=content,
+                    mime_type=mime_type
                 ),
-                prompt
-            ],
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                temperature=0.2
-            )
+                """
+                You are YAXI AI BLACKSITE, a professional
+                digital file and image analysis assistant.
+
+                Analyze the uploaded content carefully.
+
+                Identify:
+                1. What the file contains.
+                2. Important visible or readable information.
+                3. Possible security concerns.
+                4. Suspicious indicators, if present.
+                5. Limitations and uncertainty.
+
+                Never claim that malware was detected unless
+                there is actual evidence.
+
+                Return a clear professional report.
+                """
+            ]
         )
 
-        result = json.loads(response.text)
+        result = response.text or "No analysis result returned."
 
-        required_fields = [
-            "image_type",
-            "object_count",
-            "anomaly_count",
-            "confidence",
-            "objects",
-            "summary",
-            "limitations"
-        ]
+        last_result.update({
+            "status": "completed",
+            "result": result,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        })
 
-        for field in required_fields:
-            if field not in result:
-                result[field] = (
-                    [] if field in ["objects", "limitations"]
-                    else 0 if field in ["object_count", "anomaly_count"]
-                    else ""
-                )
+        return {
+            "status": "success",
+            "filename": file.filename,
+            "analysis": result
+        }
 
-        result["mode"] = mode
-        result["system"] = "YAXI.AI BLACKSITE"
-
-        if mode == "xray":
-            result["limitations"].append(
-                "Experimental X-ray image analysis only. "
-                "Professional equipment and human verification are required."
-            )
-        else:
-            result["limitations"].append(
-                "Ordinary photographs cannot reveal objects inside sealed packages."
-            )
-
-        last_result = result
-
-        return result
-
-    except json.JSONDecodeError:
-        logger.exception("AI returned invalid JSON")
-        raise HTTPException(
-            status_code=502,
-            detail="AI returned an invalid analysis result"
-        )
-
-    except Exception:
-        logger.exception("Image inspection failed")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Scanner analysis failed")
         raise HTTPException(
             status_code=500,
-            detail="Image inspection failed. Please try again."
+            detail="AI analysis failed. Check server logs."
         )
 
 
-# ==============================
-# PDF FORENSIC REPORT
-# ==============================
+# ==========================================
+# SCANNER REPORT DATA
+# ==========================================
 
-@app.get("/api/report")
-async def report():
+@app.get("/api/last-result")
+async def get_last_result():
+    return last_result
 
-    if not last_result:
-        raise HTTPException(
-            status_code=404,
-            detail="No inspection report available"
+
+# ==========================================
+# TRAFFIC AI — FOUNDATION
+# ==========================================
+
+@app.get("/api/traffic/status")
+async def traffic_status():
+    return {
+        "module": "YAXI TRAFFIC AI",
+        "status": "online",
+        "camera_connected": False,
+        "vehicle_detection": False,
+        "plate_recognition": False,
+        "speed_estimation": False,
+        "message": (
+            "Traffic AI interface is ready. "
+            "Detection engine and camera connection "
+            "have not been installed yet."
         )
+    }
 
-    buffer = io.BytesIO()
-    pdf = canvas.Canvas(buffer)
 
-    width, height = 595, 842
-    y = height - 55
-
-    pdf.setTitle("YAXI.AI BLACKSITE REPORT")
-
-    pdf.setFont("Helvetica-Bold", 20)
-    pdf.drawString(45, y, "YAXI.AI BLACKSITE")
-    y -= 28
-
-    pdf.setFont("Helvetica-Bold", 12)
-    pdf.drawString(45, y, "FORENSIC IMAGE ANALYSIS REPORT")
-    y -= 35
-
-    pdf.setFont("Helvetica", 10)
-
-    lines = [
-        f"Scan mode: {last_result.get('mode', 'unknown')}",
-        f"Image type: {last_result.get('image_type', 'unknown')}",
-        f"Objects: {last_result.get('object_count', 0)}",
-        f"Review flags: {last_result.get('anomaly_count', 0)}",
-        f"Confidence: {last_result.get('confidence', 'unknown')}",
-        "",
-        "AI SUMMARY:",
-        str(last_result.get("summary", "")),
-        "",
-        "DETECTED OBJECTS:"
-    ]
-
-    for obj in last_result.get("objects", []):
-        if isinstance(obj, dict):
-            lines.append(
-                "- " + str(obj.get("name", obj))
-            )
-        else:
-            lines.append("- " + str(obj))
-
-    lines.extend(["", "LIMITATIONS:"])
-
-    for item in last_result.get("limitations", []):
-        lines.append("- " + str(item))
-
-    for line in lines:
-        if y < 65:
-            pdf.showPage()
-            y = height - 55
-            pdf.setFont("Helvetica", 10)
-
-        pdf.drawString(
-            45,
-            y,
-            str(line).encode("latin-1", "replace").decode("latin-1")[:100]
+@app.post("/api/traffic/analyze")
+async def traffic_analyze():
+    raise HTTPException(
+        status_code=501,
+        detail=(
+            "Vehicle detection engine is not installed yet. "
+            "This endpoint is reserved for the future AI engine."
         )
-        y -= 17
-
-    pdf.save()
-    buffer.seek(0)
-
-    return StreamingResponse(
-        buffer,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition":
-            "attachment; filename=YAXI_BLACKSITE_REPORT.pdf"
-        }
     )
 
 
-# ==============================
-# HEALTH CHECK
-# ==============================
+# ==========================================
+# ERROR HANDLING
+# ==========================================
 
-@app.get("/health")
-async def health():
-    return {"status": "healthy"}
+@app.exception_handler(404)
+async def not_found_handler(request, exc):
+    return JSONResponse(
+        status_code=404,
+        content={"error": "Resource not found"}
+    )
+
+
+# ==========================================
+# STARTUP
+# ==========================================
+
+@app.on_event("startup")
+async def startup_event():
+    logger.info("%s v%s started", APP_NAME, VERSION)
+    logger.info("Scanner interface: %s", SCANNER_FILE.exists())
+    logger.info("Traffic interface: %s", TRAFFIC_FILE.exists())
+    logger.info("Gemini configured: %s", client is not None)
