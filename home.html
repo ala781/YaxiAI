@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050805">
+<title>YAXI.AI | BLACKSITE</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ background:#050805;
+ color:#f2f7f2;
+ font-family:Arial,Helvetica,sans-serif;
+ min-height:100vh;
+}
+header{
+ height:70px;
+ border-bottom:1px solid #1b3020;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:0 20px;
+}
+.brand{font-size:22px;font-weight:900;letter-spacing:3px}
+.brand span{color:#52e878}
+.status{font-size:9px;color:#63dc7e;letter-spacing:2px}
+.dot{
+ display:inline-block;width:7px;height:7px;
+ background:#50ed79;border-radius:50%;
+ margin-right:7px;box-shadow:0 0 10px #50ed79;
+}
+main{max-width:850px;margin:auto;padding:55px 18px}
+.eyebrow{font-size:10px;letter-spacing:4px;color:#56d879;margin-bottom:15px}
+h1{font-size:clamp(35px,9vw,58px);letter-spacing:3px}
+.subtitle{color:#728078;font-size:11px;letter-spacing:2px;line-height:2;margin-top:12px}
+.line{height:1px;background:#203527;margin:30px 0}
+.section-title{font-size:10px;color:#718477;letter-spacing:3px;margin-bottom:15px}
+.modules{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.module{
+ display:block;text-decoration:none;color:#f2f7f2;
+ background:#0b110c;border:1px solid #203b28;
+ padding:25px 18px;min-height:190px;
+ transition:.2s;
+}
+.module:hover{border-color:#55e77b;background:#101b12;transform:translateY(-3px)}
+.number{font-size:10px;color:#55df78;letter-spacing:3px}
+.icon{font-size:35px;margin:22px 0}
+.module h2{font-size:16px;letter-spacing:1px}
+.module p{font-size:10px;color:#829087;line-height:1.8;margin-top:10px}
+.open{font-size:10px;color:#5be780;letter-spacing:2px;margin-top:20px}
+footer{
+ border-top:1px solid #1b3020;
+ padding:22px;text-align:center;
+ font-size:9px;letter-spacing:3px;color:#526157;
+}
+@media(max-width:520px){
+ main{padding:40px 14px}
+ .modules{grid-template-columns:1fr}
+ .module{min-height:160px}
+}
+</style>
+</head>
+
+<body>
+<header>
+ <div class="brand">YAXI<span>.AI</span></div>
+ <div class="status"><span class="dot"></span>SYSTEM ONLINE</div>
+</header>
+
+<main>
+ <div class="eyebrow">BLACKSITE DIVISION / 000</div>
+ <h1>INTELLIGENCE<br>PLATFORM</h1>
+ <p class="subtitle">
+ ADVANCED AI SYSTEMS<br>
+ SELECT A MODULE TO INITIALIZE
+ </p>
+
+ <div class="line"></div>
+ <div class="section-title">AVAILABLE SYSTEMS / 02</div>
+
+ <div class="modules">
+  <a class="module" href="/">
+   <div class="number">MODULE / 001</div>
+   <div class="icon">⌗</div>
+   <h2>FORENSIC SCANNER</h2>
+   <p>IMAGE INSPECTION & VISUAL INTELLIGENCE</p>
+   <div class="open">OPEN SYSTEM →</div>
+  </a>
+
+  <a class="module" href="/traffic">
+   <div class="number">MODULE / 002</div>
+   <div class="icon">▣</div>
+   <h2>TRAFFIC AI</h2>
+   <p>VEHICLE DETECTION & TRAFFIC ANALYSIS</p>
+   <div class="open">OPEN SYSTEM →</div>
+  </a>
+ </div>
+</main>
+
+<footer>YAXI.AI / BLACKSITE / SYSTEM CONTROL</footer>
+</body>
+</html>
