@@ -4,5 +4,3 @@ uvicorn[standard]
 python-multipart
 google-genai
 reportlab
-opencv-python-headless
-ultralytics
