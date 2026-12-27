@@ -3,623 +3,458 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#080b09">
-<title>YAXI.AI BLACKSITE - TRAFFIC</title>
+<title>YAXI.AI BLACKSITE - TRAFFIC AI</title>
 
 <script src="https://unpkg.com/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <script src="https://unpkg.com/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --bg:#080b09;
-  --panel:#101612;
-  --line:#243329;
-  --green:#39ff88;
-  --muted:#8b9b90;
-  --red:#ff5555;
-}
-body{
-  background:var(--bg);
-  color:#eaffef;
-  font-family:Arial,sans-serif;
-  min-height:100vh;
-  padding:18px;
-}
-header{
-  max-width:900px;
-  margin:0 auto 22px;
-  padding:18px;
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:14px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-}
-.logo{
-  color:var(--green);
-  font-size:23px;
-  font-weight:900;
-  letter-spacing:2px;
-}
-.tag{
-  color:var(--muted);
-  font-size:10px;
-  letter-spacing:2px;
-  margin-top:5px;
-}
-.live{
-  color:var(--green);
-  font-size:11px;
-  border:1px solid #27663f;
-  padding:7px 10px;
-  border-radius:20px;
-}
-main{max-width:900px;margin:auto}
-.panel{
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:14px;
-  padding:16px;
-  margin-bottom:15px;
-}
-.section-title{
-  color:var(--green);
-  font-size:12px;
-  letter-spacing:2px;
-  margin-bottom:14px;
-}
-.controls{
-  display:grid;
-  grid-template-columns:repeat(2,1fr);
-  gap:10px;
-}
-button,.upload{
-  border:1px solid #28633e;
-  background:#122319;
-  color:var(--green);
-  border-radius:9px;
-  padding:14px 10px;
-  font-weight:bold;
-  font-size:12px;
-  text-align:center;
-  cursor:pointer;
-  display:block;
-}
-button:disabled{
-  opacity:.35;
-  cursor:not-allowed;
-}
-.upload input{display:none}
-button.primary{
-  background:var(--green);
-  color:#061009;
-}
-.stage{
-  width:100%;
-  aspect-ratio:16/9;
-  background:#000;
-  border:1px solid #254332;
-  border-radius:10px;
-  overflow:hidden;
-  position:relative;
-}
-#video{
-  display:none;
-  width:100%;
-  height:100%;
-  object-fit:fill;
-  background:#000;
-}
-#overlay{
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  pointer-events:none;
-}
-.placeholder{
-  position:absolute;
-  inset:0;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  text-align:center;
-  color:#617267;
-  font-size:12px;
-  letter-spacing:2px;
-  padding:20px;
-}
-.status{
-  background:#080e0a;
-  border:1px solid var(--line);
-  border-radius:8px;
-  padding:13px;
-  color:var(--muted);
-  font-size:12px;
-  line-height:1.7;
-  overflow-wrap:anywhere;
-}
-.status strong{color:var(--green)}
-.stats{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:9px;
-}
-.stat{
-  background:#080e0a;
-  border:1px solid var(--line);
-  border-radius:9px;
-  padding:13px 8px;
-  text-align:center;
-}
-.stat b{
-  display:block;
-  color:var(--green);
-  font-size:24px;
-  margin-bottom:5px;
-}
-.stat span{
-  color:var(--muted);
-  font-size:9px;
-  letter-spacing:1px;
-}
-.footer{
-  text-align:center;
-  color:#526257;
-  font-size:10px;
-  padding:18px;
-  letter-spacing:2px;
-}
-@media(max-width:450px){
-  body{padding:10px}
-  header{padding:14px}
-  .logo{font-size:19px}
-}
+body{background:#080b09;color:#d8ffe5;font-family:Arial,sans-serif;padding:15px}
+header{border-bottom:1px solid #244b32;padding:15px 0;margin-bottom:18px}
+.logo{font-size:25px;font-weight:900;letter-spacing:2px;color:#7cff9b}
+.sub{font-size:10px;color:#6d997a;letter-spacing:2px;margin-top:6px}
+.panel{background:#101812;border:1px solid #24412e;border-radius:12px;padding:14px;margin-bottom:13px}
+h3{font-size:12px;color:#85ffa3;letter-spacing:1.5px;margin-bottom:12px}
+button,.upload{background:#14251a;border:1px solid #39744b;color:#a9ffbd;padding:12px 14px;border-radius:7px;font-weight:bold;font-size:11px}
+button:disabled{opacity:.4}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+input[type=file]{display:none}
+#stage{position:relative;width:100%;background:#030604;border-radius:8px;overflow:hidden;min-height:180px}
+video{display:block;width:100%;height:auto;max-height:65vh}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#52705b;font-size:12px;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.stat{background:#0b120d;padding:13px;border:1px solid #1e3926;border-radius:8px}
+.stat small{display:block;color:#6c9577;font-size:9px;margin-bottom:7px}
+.stat strong{font-size:24px;color:#83ffa0}
+#status{color:#8affaa;font-size:11px;line-height:1.7}
+#tracks{font-size:11px;line-height:2;color:#b3eec2}
+#log{font-size:10px;color:#779780;line-height:1.8;max-height:100px;overflow:auto}
+footer{text-align:center;color:#42634a;font-size:9px;padding:15px}
 </style>
 </head>
 
 <body>
 
 <header>
-  <div>
-    <div class="logo">YAXI.AI</div>
-    <div class="tag">BLACKSITE / TRAFFIC INTELLIGENCE</div>
-  </div>
-  <div class="live">● SYSTEM</div>
+ <div class="logo">YAXI.AI 💀</div>
+ <div class="sub">BLACKSITE / ADVANCED TRAFFIC INTELLIGENCE</div>
 </header>
 
-<main>
+<section class="panel">
+ <h3>01 / AI ENGINE</h3>
+ <div id="status">INITIALIZING AI ENGINE...</div>
+</section>
 
-  <section class="panel">
-    <div class="section-title">01 / AI ENGINE</div>
-    <div class="status" id="engine">
-      <strong>AI ENGINE:</strong> LOADING...
-    </div>
-  </section>
+<section class="panel">
+ <h3>02 / VIDEO SOURCE</h3>
+ <div class="controls">
+  <label class="upload" for="file">UPLOAD VIDEO</label>
+  <input id="file" type="file" accept="video/*">
+  <button id="camera">LIVE CAMERA</button>
+  <button id="play">PLAY</button>
+  <button id="pause">PAUSE</button>
+  <button id="reset">RESET</button>
+ </div>
+</section>
 
-  <section class="panel">
-    <div class="section-title">02 / VIDEO SOURCE</div>
+<section class="panel">
+ <h3>03 / LIVE DETECTION & TRACKING</h3>
+ <div id="stage">
+  <div id="placeholder">WAITING FOR VIDEO SOURCE</div>
+  <video id="video" playsinline muted></video>
+  <canvas id="overlay"></canvas>
+ </div>
+</section>
 
-    <div class="controls">
-      <label class="upload">
-        UPLOAD VIDEO
-        <input id="file" type="file" accept="video/*">
-      </label>
-      <button id="camera">LIVE CAMERA</button>
-      <button id="play" class="primary" disabled>PLAY</button>
-      <button id="pause" disabled>PAUSE</button>
-      <button id="reset" disabled>RESET</button>
-    </div>
-  </section>
+<section class="panel">
+ <h3>04 / SYSTEM METRICS</h3>
+ <div class="stats">
+  <div class="stat"><small>ACTIVE VEHICLES</small><strong id="active">0</strong></div>
+  <div class="stat"><small>TOTAL TRACKED</small><strong id="total">0</strong></div>
+  <div class="stat"><small>CARS</small><strong id="cars">0</strong></div>
+  <div class="stat"><small>OTHER VEHICLES</small><strong id="other">0</strong></div>
+ </div>
+</section>
 
-  <section class="panel">
-    <div class="section-title">03 / LIVE DETECTION</div>
+<section class="panel">
+ <h3>05 / VEHICLE TRACK IDS</h3>
+ <div id="tracks">NO TRACKS DETECTED</div>
+</section>
 
-    <div class="stage" id="stage">
-      <div class="placeholder" id="placeholder">
-        WAITING FOR VIDEO SOURCE
-      </div>
-      <video id="video" playsinline webkit-playsinline controls></video>
-      <canvas id="overlay"></canvas>
-    </div>
-  </section>
+<section class="panel">
+ <h3>06 / SYSTEM LOG</h3>
+ <div id="log">YAXI SYSTEM STARTING...</div>
+</section>
 
-  <section class="panel">
-    <div class="section-title">04 / DETECTION RESULTS</div>
-
-    <div class="stats">
-      <div class="stat">
-        <b id="total">0</b>
-        <span>VEHICLES</span>
-      </div>
-      <div class="stat">
-        <b id="cars">0</b>
-        <span>CARS</span>
-      </div>
-      <div class="stat">
-        <b id="other">0</b>
-        <span>OTHER</span>
-      </div>
-    </div>
-  </section>
-
-  <section class="panel">
-    <div class="section-title">05 / SYSTEM LOG</div>
-    <div class="status" id="log">
-      System initialized. Waiting for AI model...
-    </div>
-  </section>
-
-</main>
-
-<div class="footer">YAXI.AI BLACKSITE • TRAFFIC SYSTEM</div>
+<footer>YAXI.AI BLACKSITE / TRAFFIC AI v5.0</footer>
 
 <script>
-const video = document.getElementById("video");
-const canvas = document.getElementById("overlay");
-const ctx = canvas.getContext("2d");
+const video=document.getElementById("video");
+const canvas=document.getElementById("overlay");
+const ctx=canvas.getContext("2d");
+const statusBox=document.getElementById("status");
+const logBox=document.getElementById("log");
 
-const fileInput = document.getElementById("file");
-const engine = document.getElementById("engine");
-const logBox = document.getElementById("log");
-const placeholder = document.getElementById("placeholder");
-const stage = document.getElementById("stage");
+let model=null;
+let tracks=[];
+let nextID=1;
+let running=false;
+let busy=false;
+let cameraStream=null;
+let sourceURL=null;
+let lastDetection=0;
+let animationFrame=null;
 
-const playBtn = document.getElementById("play");
-const pauseBtn = document.getElementById("pause");
-const resetBtn = document.getElementById("reset");
-const cameraBtn = document.getElementById("camera");
+const vehicleClasses=["car","truck","bus","motorcycle","bicycle"];
 
-let model = null;
-let modelReady = false;
-let stream = null;
-let videoURL = null;
-let detecting = false;
-let busy = false;
-let lastDetection = 0;
-let animationId = null;
-
-function setLog(message){
-  logBox.textContent = message;
+function log(message){
+ const time=new Date().toLocaleTimeString();
+ logBox.innerHTML=(time+" / "+message+"<br>"+logBox.innerHTML).slice(0,1800);
 }
 
-function setEngine(message){
-  engine.innerHTML = "<strong>AI ENGINE:</strong> " + message;
+function setStatus(message){
+ statusBox.textContent=message;
 }
 
-function updateButtons(){
-  const hasSource = !!video.src || !!video.srcObject;
-  playBtn.disabled = !hasSource || !modelReady;
-  pauseBtn.disabled = !hasSource;
-  resetBtn.disabled = !hasSource;
+async function loadAI(){
+ try{
+  await tf.ready();
+  model=await cocoSsd.load({base:"lite_mobilenet_v2"});
+  setStatus("AI ENGINE: READY / COCO-SSD / TRACKER ONLINE");
+  log("AI MODEL LOADED");
+ }catch(error){
+  setStatus("AI ENGINE ERROR: "+error.message);
+  log("MODEL ERROR: "+error.message);
+ }
 }
 
 function resizeCanvas(){
-  if(!video.videoWidth || !video.videoHeight) return;
-
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-
-  stage.style.aspectRatio =
-    video.videoWidth + "/" + video.videoHeight;
+ if(!video.videoWidth||!video.videoHeight)return;
+ if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight){
+  canvas.width=video.videoWidth;
+  canvas.height=video.videoHeight;
+ }
 }
 
-async function loadModel(){
-  try{
-    setEngine("LOADING AI MODEL...");
-
-    if(typeof tf === "undefined"){
-      throw new Error("TensorFlow.js did not load. Check internet/CDN.");
-    }
-
-    if(typeof cocoSsd === "undefined"){
-      throw new Error("COCO-SSD library did not load. Check internet/CDN.");
-    }
-
-    await tf.ready();
-
-    model = await cocoSsd.load({
-      base:"lite_mobilenet_v2"
-    });
-
-    modelReady = true;
-
-    setEngine("READY / COCO-SSD");
-    setLog("AI model loaded successfully. Ready for vehicle detection.");
-
-    updateButtons();
-
-  }catch(error){
-    modelReady = false;
-    setEngine("MODEL LOAD FAILED");
-    setLog("ERROR: " + error.message);
-    console.error(error);
-  }
+function center(box){
+ return {x:box[0]+box[2]/2,y:box[1]+box[3]/2};
 }
 
-fileInput.addEventListener("change",function(){
-  const file = this.files && this.files[0];
-  if(!file) return;
+function iou(a,b){
+ const x1=Math.max(a[0],b[0]);
+ const y1=Math.max(a[1],b[1]);
+ const x2=Math.min(a[0]+a[2],b[0]+b[2]);
+ const y2=Math.min(a[1]+a[3],b[1]+b[3]);
+ const intersection=Math.max(0,x2-x1)*Math.max(0,y2-y1);
+ const union=a[2]*a[3]+b[2]*b[3]-intersection;
+ return union>0?intersection/union:0;
+}
 
-  stopDetection();
-  stopCamera();
+function predictTrack(track,now){
+ const dt=Math.min((now-track.lastSeen)/1000,1.5);
+ return [
+  track.box[0]+track.vx*dt,
+  track.box[1]+track.vy*dt,
+  track.box[2],
+  track.box[3]
+ ];
+}
 
-  if(videoURL){
-    URL.revokeObjectURL(videoURL);
-    videoURL = null;
-  }
+function updateTracks(detections){
+ const now=Date.now();
+ const maxDistance=Math.max(canvas.width,canvas.height)*0.20;
+ const unmatched=new Set(tracks.map((_,i)=>i));
+ const matchedDetections=new Set();
 
-  video.srcObject = null;
-  videoURL = URL.createObjectURL(file);
-  video.src = videoURL;
-  video.load();
+ const candidates=[];
 
-  video.onloadedmetadata = function(){
-    placeholder.style.display = "none";
-    video.style.display = "block";
-
-    resizeCanvas();
-    updateButtons();
-
-    setLog("Video loaded: " + file.name);
-  };
-
-  video.onerror = function(){
-    setLog("VIDEO ERROR: This video could not be opened.");
-  };
-});
-
-cameraBtn.addEventListener("click",async function(){
-  try{
-    stopDetection();
-
-    if(videoURL){
-      URL.revokeObjectURL(videoURL);
-      videoURL = null;
-    }
-
-    video.pause();
-    video.removeAttribute("src");
-    video.srcObject = null;
-
-    if(!navigator.mediaDevices ||
-       !navigator.mediaDevices.getUserMedia){
-      throw new Error("Camera is not supported in this browser.");
-    }
-
-    stream = await navigator.mediaDevices.getUserMedia({
-      video:{facingMode:{ideal:"environment"}},
-      audio:false
+ detections.forEach((d,di)=>{
+  if(!vehicleClasses.includes(d.class))return;
+  tracks.forEach((t,ti)=>{
+   if(t.class!==d.class)return;
+   const predicted=predictTrack(t,now);
+   const a=center(predicted);
+   const b=center(d.bbox);
+   const distance=Math.hypot(a.x-b.x,a.y-b.y);
+   const overlap=iou(predicted,d.bbox);
+   if(distance<maxDistance||overlap>0.04){
+    candidates.push({
+     di,ti,
+     score:distance/maxDistance-overlap*0.65,
+     predicted
     });
+   }
+  });
+ });
 
-    video.srcObject = stream;
-    video.muted = true;
-    video.playsInline = true;
+ candidates.sort((a,b)=>a.score-b.score);
 
-    placeholder.style.display = "none";
-    video.style.display = "block";
+ for(const candidate of candidates){
+  const {di,ti}=candidate;
+  if(matchedDetections.has(di)||!unmatched.has(ti))continue;
 
-    await video.play();
+  const d=detections[di];
+  const t=tracks[ti];
+  const nowCenter=center(d.bbox);
+  const oldCenter=center(t.box);
+  const dt=Math.max((now-t.lastSeen)/1000,0.03);
 
-    resizeCanvas();
-    updateButtons();
+  const measuredX=(nowCenter.x-oldCenter.x)/dt;
+  const measuredY=(nowCenter.y-oldCenter.y)/dt;
 
-    setLog("Live camera connected. AI detection starting...");
+  t.vx=t.vx*0.55+measuredX*0.45;
+  t.vy=t.vy*0.55+measuredY*0.45;
+  t.box=d.bbox.slice();
+  t.lastSeen=now;
+  t.score=d.score;
+  t.missed=0;
 
-    if(modelReady){
-      startDetection();
-    }
+  matchedDetections.add(di);
+  unmatched.delete(ti);
+ }
 
-  }catch(error){
-    setLog("CAMERA ERROR: " + error.message);
+ detections.forEach((d,di)=>{
+  if(!vehicleClasses.includes(d.class)||matchedDetections.has(di))return;
+
+  const c=center(d.bbox);
+  tracks.push({
+   id:nextID++,
+   class:d.class,
+   box:d.bbox.slice(),
+   vx:0,
+   vy:0,
+   lastSeen:now,
+   score:d.score,
+   missed:0
+  });
+ });
+
+ tracks.forEach((t,i)=>{
+  if(unmatched.has(i)){
+   t.missed++;
+   t.box=predictTrack(t,now);
   }
-});
+ });
 
-playBtn.addEventListener("click",async function(){
-  if(!modelReady){
-    setLog("AI model is not ready yet.");
-    return;
-  }
+ tracks=tracks.filter(t=>now-t.lastSeen<2200);
+}
 
-  try{
-    if(stream){
-      await video.play();
-    }else{
-      await video.play();
-    }
+function drawTracks(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ const now=Date.now();
 
-    startDetection();
-    setLog("Video playing. AI detection active.");
+ tracks.forEach(t=>{
+  const age=now-t.lastSeen;
+  if(age>2200)return;
 
-  }catch(error){
-    setLog("PLAY ERROR: " + error.message);
-  }
-});
+  const b=t.box;
+  const x=b[0],y=b[1],w=b[2],h=b[3];
+  const predicted=age>350;
+  const alpha=Math.max(0.3,1-age/2500);
 
-pauseBtn.addEventListener("click",function(){
-  video.pause();
-  stopDetection();
-  setLog("Video paused.");
-});
+  ctx.globalAlpha=alpha;
+  ctx.strokeStyle=predicted?"#b7ff48":"#43ff78";
+  ctx.lineWidth=Math.max(2,canvas.width/450);
+  ctx.setLineDash(predicted?[8,6]:[]);
 
-resetBtn.addEventListener("click",function(){
-  stopDetection();
-  stopCamera();
+  const corner=Math.min(w,h)*0.23;
 
-  video.pause();
-  video.removeAttribute("src");
-  video.srcObject = null;
-  video.load();
+  ctx.beginPath();
+  ctx.moveTo(x,y+corner);ctx.lineTo(x,y);ctx.lineTo(x+corner,y);
+  ctx.moveTo(x+w-corner,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w,y+corner);
+  ctx.moveTo(x+w,y+h-corner);ctx.lineTo(x+w,y+h);ctx.lineTo(x+w-corner,y+h);
+  ctx.moveTo(x+corner,y+h);ctx.lineTo(x,y+h);ctx.lineTo(x,y+h-corner);
+  ctx.stroke();
+  ctx.setLineDash([]);
 
-  if(videoURL){
-    URL.revokeObjectURL(videoURL);
-    videoURL = null;
-  }
+  const label="YAXI #"+t.id+" / "+t.class.toUpperCase()+(predicted?" / PREDICTED":"");
+  ctx.font="bold "+Math.max(11,canvas.width/75)+"px Arial";
+  const width=ctx.measureText(label).width+12;
+  ctx.fillStyle="#07150b";
+  ctx.fillRect(x,y-25,width,22);
+  ctx.fillStyle=predicted?"#caff73":"#65ff91";
+  ctx.fillText(label,x+6,y-10);
 
-  video.style.display = "none";
-  placeholder.style.display = "flex";
+  ctx.globalAlpha=1;
+ });
+ ctx.globalAlpha=1;
+}
 
-  ctx.clearRect(0,0,canvas.width,canvas.height);
+function updateMetrics(){
+ const now=Date.now();
+ const active=tracks.filter(t=>now-t.lastSeen<500);
 
-  document.getElementById("total").textContent = "0";
-  document.getElementById("cars").textContent = "0";
-  document.getElementById("other").textContent = "0";
+ document.getElementById("active").textContent=active.length;
+ document.getElementById("total").textContent=nextID-1;
+ document.getElementById("cars").textContent=active.filter(t=>t.class==="car").length;
+ document.getElementById("other").textContent=active.filter(t=>t.class!=="car").length;
 
-  stage.style.aspectRatio = "16/9";
+ document.getElementById("tracks").innerHTML=active.length?
+ active.map(t=>"ID #"+t.id+" — "+t.class.toUpperCase()+" — "+Math.round(t.score*100)+"%").join("<br>"):
+ "NO ACTIVE TRACKS";
+}
 
-  fileInput.value = "";
-  updateButtons();
+async function detectLoop(){
+ if(!running||busy)return;
+ if(video.readyState<2||!model){
+  animationFrame=requestAnimationFrame(detectLoop);
+  return;
+ }
 
-  setLog("System reset. Waiting for a new video.");
-});
+ const now=Date.now();
 
-function stopCamera(){
-  if(stream){
-    stream.getTracks().forEach(track => track.stop());
-    stream = null;
-  }
+ if(now-lastDetection<120){
+  animationFrame=requestAnimationFrame(detectLoop);
+  return;
+ }
+
+ lastDetection=now;
+ busy=true;
+
+ try{
+  resizeCanvas();
+  const predictions=await model.detect(video,20,0.35);
+  updateTracks(predictions);
+  drawTracks();
+  updateMetrics();
+ }catch(error){
+  log("DETECTION ERROR: "+error.message);
+ }finally{
+  busy=false;
+  animationFrame=requestAnimationFrame(detectLoop);
+ }
 }
 
 function startDetection(){
-  if(!modelReady || detecting) return;
-
-  detecting = true;
-  lastDetection = 0;
-
-  if(animationId){
-    cancelAnimationFrame(animationId);
-  }
-
-  animationId = requestAnimationFrame(detectionLoop);
+ if(!model){
+  setStatus("AI MODEL IS STILL LOADING");
+  return;
+ }
+ if(!video.srcObject&&!video.src){
+  setStatus("UPLOAD A VIDEO OR START CAMERA");
+  return;
+ }
+ running=true;
+ cancelAnimationFrame(animationFrame);
+ setStatus("TRACKING ACTIVE / MOTION PREDICTION ONLINE");
+ log("TRACKING STARTED");
+ detectLoop();
 }
 
-function stopDetection(){
-  detecting = false;
-  busy = false;
+document.getElementById("file").addEventListener("change",e=>{
+ const file=e.target.files[0];
+ if(!file)return;
 
-  if(animationId){
-    cancelAnimationFrame(animationId);
-    animationId = null;
+ running=false;
+ cancelAnimationFrame(animationFrame);
+
+ if(cameraStream){
+  cameraStream.getTracks().forEach(t=>t.stop());
+  cameraStream=null;
+ }
+
+ if(sourceURL)URL.revokeObjectURL(sourceURL);
+ sourceURL=URL.createObjectURL(file);
+
+ video.srcObject=null;
+ video.src=sourceURL;
+ video.controls=true;
+ video.load();
+
+ tracks=[];
+ nextID=1;
+ document.getElementById("placeholder").style.display="none";
+ log("VIDEO SOURCE LOADED: "+file.name);
+
+ video.onloadedmetadata=()=>{
+  resizeCanvas();
+  setStatus("VIDEO READY / PRESS PLAY");
+ };
+});
+
+document.getElementById("play").onclick=async()=>{
+ try{
+  await video.play();
+  startDetection();
+ }catch(error){
+  setStatus("PLAY ERROR: "+error.message);
+ }
+};
+
+document.getElementById("pause").onclick=()=>{
+ video.pause();
+ running=false;
+ cancelAnimationFrame(animationFrame);
+ setStatus("VIDEO PAUSED");
+ log("TRACKING PAUSED");
+};
+
+document.getElementById("reset").onclick=()=>{
+ running=false;
+ cancelAnimationFrame(animationFrame);
+ video.pause();
+ video.currentTime=0;
+ tracks=[];
+ nextID=1;
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ updateMetrics();
+ setStatus("SYSTEM RESET / READY");
+ log("SYSTEM RESET");
+};
+
+document.getElementById("camera").onclick=async()=>{
+ try{
+  running=false;
+  if(sourceURL){
+   URL.revokeObjectURL(sourceURL);
+   sourceURL=null;
   }
-}
+  if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());
 
-async function detectionLoop(timestamp){
-  if(!detecting) return;
-
-  animationId = requestAnimationFrame(detectionLoop);
-
-  if(video.paused || video.ended ||
-     video.readyState < 2 || busy){
-    return;
-  }
-
-  if(timestamp - lastDetection < 180) return;
-
-  lastDetection = timestamp;
-  busy = true;
-
-  try{
-    if(!canvas.width || !canvas.height){
-      resizeCanvas();
-    }
-
-    const predictions = await model.detect(video);
-
-    drawPredictions(predictions);
-
-  }catch(error){
-    console.error(error);
-    setLog("DETECTION ERROR: " + error.message);
-    stopDetection();
-
-  }finally{
-    busy = false;
-  }
-}
-
-function drawPredictions(predictions){
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-
-  let vehicleCount = 0;
-  let carCount = 0;
-  let otherCount = 0;
-
-  const vehicleClasses = [
-    "car",
-    "truck",
-    "bus",
-    "motorcycle",
-    "bicycle"
-  ];
-
-  predictions.forEach(prediction => {
-    if(!vehicleClasses.includes(prediction.class)) return;
-    if(prediction.score < 0.45) return;
-
-    vehicleCount++;
-
-    if(prediction.class === "car"){
-      carCount++;
-    }else{
-      otherCount++;
-    }
-
-    const [x,y,w,h] = prediction.bbox;
-
-    ctx.strokeStyle = "#39ff88";
-    ctx.lineWidth = Math.max(2,canvas.width/500);
-    ctx.strokeRect(x,y,w,h);
-
-    const label =
-      prediction.class.toUpperCase() +
-      " " +
-      Math.round(prediction.score * 100) +
-      "%";
-
-    const fontSize = Math.max(13,canvas.width/65);
-
-    ctx.font = "bold " + fontSize + "px Arial";
-
-    const textWidth = ctx.measureText(label).width;
-    const labelHeight = fontSize + 9;
-
-    ctx.fillStyle = "#39ff88";
-    ctx.fillRect(
-      x,
-      Math.max(0,y-labelHeight),
-      textWidth + 12,
-      labelHeight
-    );
-
-    ctx.fillStyle = "#061009";
-    ctx.fillText(
-      label,
-      x+6,
-      Math.max(fontSize,y-6)
-    );
+  cameraStream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:"environment"},
+   audio:false
   });
 
-  document.getElementById("total").textContent = vehicleCount;
-  document.getElementById("cars").textContent = carCount;
-  document.getElementById("other").textContent = otherCount;
-}
+  video.pause();
+  video.src="";
+  video.srcObject=cameraStream;
+  video.controls=false;
+  await video.play();
 
-video.addEventListener("loadedmetadata",resizeCanvas);
-video.addEventListener("play",function(){
-  if(modelReady && stream){
-    startDetection();
-  }
-});
-video.addEventListener("ended",function(){
-  stopDetection();
-  setLog("Video completed.");
+  tracks=[];
+  nextID=1;
+  document.getElementById("placeholder").style.display="none";
+
+  resizeCanvas();
+  log("LIVE CAMERA CONNECTED");
+  startDetection();
+ }catch(error){
+  setStatus("CAMERA ERROR: "+error.message);
+  log("CAMERA ERROR: "+error.message);
+ }
+};
+
+video.addEventListener("ended",()=>{
+ running=false;
+ cancelAnimationFrame(animationFrame);
+ setStatus("VIDEO ANALYSIS FINISHED");
 });
 
-loadModel();
+video.addEventListener("seeked",()=>{
+ if(running){
+  tracks=[];
+  nextID=1;
+ }
+});
+
+window.addEventListener("resize",resizeCanvas);
+
+loadAI();
 </script>
 
 </body>
