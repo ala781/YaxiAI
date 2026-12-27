@@ -1,479 +1,457 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#050505">
-<title>YAXI.AI | BLACKSITE</title>
+import os
+import io
+import json
+import logging
+from pathlib import Path
+from datetime import datetime, timezone
 
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-:root{
---bg:#050505;
---panel:#0b0b0b;
---line:#252525;
---white:#f4f4f4;
---muted:#777;
---green:#cfcfcf;
-}
-body{
-background:var(--bg);
-color:var(--white);
-font-family:Arial,Helvetica,sans-serif;
-min-height:100vh;
-letter-spacing:.4px;
-}
-header{
-height:68px;
-border-bottom:1px solid var(--line);
-display:flex;
-align-items:center;
-justify-content:space-between;
-padding:0 20px;
-}
-.brand{
-font-size:20px;
-font-weight:900;
-letter-spacing:3px;
-}
-.brand span{color:#777}
-.status{
-font-size:10px;
-letter-spacing:2px;
-color:#aaa;
-}
-.dot{
-display:inline-block;
-width:7px;height:7px;
-background:#ddd;
-border-radius:50%;
-margin-right:7px;
-box-shadow:0 0 10px #fff;
-}
-main{
-max-width:850px;
-margin:auto;
-padding:35px 18px 50px;
-}
-.eyebrow{
-color:#888;
-font-size:10px;
-letter-spacing:4px;
-margin-bottom:12px;
-}
-h1{
-font-size:clamp(27px,7vw,43px);
-letter-spacing:2px;
-font-weight:800;
-}
-.subtitle{
-color:#777;
-font-size:11px;
-letter-spacing:2px;
-margin-top:10px;
-line-height:1.8;
-}
-.line{
-height:1px;
-background:var(--line);
-margin:25px 0;
-}
-.panel{
-background:var(--panel);
-border:1px solid var(--line);
-padding:16px;
-margin-bottom:16px;
-}
-.panel-title{
-font-size:10px;
-letter-spacing:3px;
-color:#999;
-margin-bottom:16px;
-}
-.upload{
-min-height:250px;
-border:1px dashed #444;
-display:flex;
-align-items:center;
-justify-content:center;
-flex-direction:column;
-gap:13px;
-cursor:pointer;
-text-align:center;
-padding:20px;
-position:relative;
-overflow:hidden;
-}
-.upload:hover{border-color:#aaa}
-.upload-icon{
-font-size:42px;
-color:#ddd;
-}
-.upload strong{
-font-size:13px;
-letter-spacing:2px;
-}
-.upload small{
-font-size:10px;
-color:#777;
-letter-spacing:1px;
-}
-#preview{
-display:none;
-max-width:100%;
-max-height:350px;
-object-fit:contain;
-}
-#fileInput{display:none}
-.scanline{
-height:1px;
-background:#aaa;
-width:100%;
-box-shadow:0 0 12px #fff;
-display:none;
-}
-button{
-width:100%;
-background:#eee;
-color:#080808;
-border:0;
-padding:17px;
-font-weight:900;
-letter-spacing:3px;
-font-size:11px;
-cursor:pointer;
-margin-top:12px;
-}
-button:disabled{
-opacity:.35;
-cursor:not-allowed;
-}
-button.secondary{
-background:#111;
-color:#eee;
-border:1px solid #444;
-}
-button:hover:not(:disabled){background:#fff}
-.metrics{
-display:grid;
-grid-template-columns:repeat(3,1fr);
-gap:9px;
-margin:16px 0;
-}
-.metric{
-background:#0c0c0c;
-border:1px solid var(--line);
-padding:15px 8px;
-text-align:center;
-}
-.metric b{
-display:block;
-font-size:25px;
-margin-bottom:7px;
-}
-.metric span{
-font-size:9px;
-color:#777;
-letter-spacing:1px;
-}
-#loading{
-display:none;
-text-align:center;
-padding:28px 10px;
-color:#aaa;
-font-size:11px;
-letter-spacing:3px;
-}
-.loader{
-width:32px;height:32px;
-border:2px solid #333;
-border-top-color:#fff;
-border-radius:50%;
-animation:spin 1s linear infinite;
-margin:0 auto 15px;
-}
-@keyframes spin{to{transform:rotate(360deg)}}
-#results{display:none}
-.result-item{
-border:1px solid #292929;
-padding:14px;
-margin:9px 0;
-}
-.result-head{
-display:flex;
-justify-content:space-between;
-gap:10px;
-font-size:12px;
-font-weight:bold;
-}
-.result-info{
-color:#888;
-font-size:10px;
-line-height:1.8;
-margin-top:9px;
-}
-.flag{
-color:#ddd;
-border:1px solid #666;
-padding:4px 7px;
-font-size:9px;
-white-space:nowrap;
-}
-.summary{
-color:#bbb;
-font-size:12px;
-line-height:1.9;
-}
-footer{
-border-top:1px solid var(--line);
-padding:20px;
-text-align:center;
-font-size:9px;
-letter-spacing:3px;
-color:#555;
-}
-#error{
-display:none;
-color:#ddd;
-font-size:11px;
-line-height:1.8;
-padding:14px;
-border:1px solid #555;
-margin-top:12px;
-}
-@media(max-width:480px){
-main{padding:27px 13px}
-.metrics{gap:6px}
-.metric b{font-size:21px}
-header{padding:0 13px}
-}
-</style>
-<a href="/" style="
-color:#55e878;
-text-decoration:none;
-font-size:10px;
-letter-spacing:2px;
-font-weight:bold;
-">← MAIN CONTROL</a>
+from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.responses import FileResponse, StreamingResponse, JSONResponse
 
-<body>
+from google import genai
+from google.genai import types
 
-<header>
- <div class="brand">YAXI<span>.AI</span></div>
- <div class="status"><span class="dot"></span>SYSTEM ONLINE</div>
-</header>
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+from reportlab.lib.styles import getSampleStyleSheet
+from xml.sax.saxutils import escape
 
-<main>
+# ==========================================
+# YAXI.AI BLACKSITE
+# ==========================================
 
- <div class="eyebrow">BLACKSITE DIVISION / 001</div>
- <h1>FORENSIC<br>SCANNER</h1>
- <p class="subtitle">
- ADVANCED VISUAL INTELLIGENCE<br>
- OBJECT RECOGNITION & INSPECTION SYSTEM
- </p>
+BASE_DIR = Path(__file__).resolve().parent
 
- <div class="line"></div>
+HOME_FILE = BASE_DIR / "home.html"
+SCANNER_FILE = BASE_DIR / "scanner.html"
+TRAFFIC_FILE = BASE_DIR / "traffic.html"
 
- <section class="panel">
-  <div class="panel-title">01 / SCANNER INPUT</div>
+APP_NAME = "YAXI.AI BLACKSITE"
+VERSION = "3.0.0"
 
-  <label class="upload" for="fileInput">
-   <div class="upload-icon">⌗</div>
-   <strong>SELECT IMAGE FOR ANALYSIS</strong>
-   <small>JPG / PNG / WEBP — MAX 10 MB</small>
-   <img id="preview" alt="Selected image">
-  </label>
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("YAXI")
 
-  <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp">
+app = FastAPI(
+    title=APP_NAME,
+    version=VERSION,
+    description="YAXI AI Intelligence Platform"
+)
 
-  <button id="scanButton" disabled>INITIALIZE SCAN →</button>
-  <div id="loading">
-   <div class="loader"></div>
-   ANALYZING VISUAL DATA...
-  </div>
-  <div id="error"></div>
- </section>
+# ==========================================
+# AI CONFIGURATION
+# ==========================================
 
- <section id="results">
-  <div class="panel-title">02 / INTELLIGENCE REPORT</div>
+API_KEY = os.getenv("GEMINI_API_KEY")
+MODEL = "gemini-3.5-flash-lite"
 
-  <div class="metrics">
-   <div class="metric">
-    <b id="objectCount">0</b>
-    <span>OBJECTS</span>
-   </div>
-   <div class="metric">
-    <b id="anomalyCount">0</b>
-    <span>REVIEW FLAGS</span>
-   </div>
-   <div class="metric">
-    <b id="confidence">--</b>
-    <span>CONFIDENCE</span>
-   </div>
-  </div>
+client = genai.Client(api_key=API_KEY) if API_KEY else None
 
-  <div class="panel">
-   <div class="panel-title">DETECTED OBJECTS</div>
-   <div id="objectList"></div>
-  </div>
-
-  <div class="panel">
-   <div class="panel-title">AI ANALYSIS</div>
-   <div class="summary" id="summary"></div>
-  </div>
-
-  <div class="panel">
-   <div class="panel-title">SYSTEM LIMITATIONS</div>
-   <div class="summary" id="limitations"></div>
-  </div>
-
-  <button class="secondary" id="reportButton">
-   EXPORT PDF REPORT ↓
-  </button>
- </section>
-
-</main>
-
-<footer>
-YAXI.AI / BLACKSITE / VISUAL INTELLIGENCE
-</footer>
-
-<script>
-const fileInput = document.getElementById("fileInput");
-const preview = document.getElementById("preview");
-const scanButton = document.getElementById("scanButton");
-const loading = document.getElementById("loading");
-const results = document.getElementById("results");
-const errorBox = document.getElementById("error");
-
-let selectedFile = null;
-
-fileInput.addEventListener("change", () => {
- const file = fileInput.files[0];
- if (!file) return;
-
- if (file.size > 10 * 1024 * 1024) {
-  showError("IMAGE EXCEEDS 10 MB.");
-  return;
- }
-
- selectedFile = file;
- preview.src = URL.createObjectURL(file);
- preview.style.display = "block";
- preview.previousElementSibling.style.display = "none";
- scanButton.disabled = false;
- results.style.display = "none";
- errorBox.style.display = "none";
-});
-
-function showError(message) {
- errorBox.textContent = message;
- errorBox.style.display = "block";
+last_result = {
+    "status": "waiting",
+    "filename": None,
+    "objects": [],
+    "object_count": 0,
+    "anomaly_count": 0,
+    "summary": "",
+    "limitations": "",
+    "updated_at": None
 }
 
-scanButton.addEventListener("click", async () => {
- if (!selectedFile) return;
+# ==========================================
+# HELPERS
+# ==========================================
 
- loading.style.display = "block";
- scanButton.disabled = true;
- results.style.display = "none";
- errorBox.style.display = "none";
+def get_file_response(path: Path):
+    if not path.exists():
+        raise HTTPException(404, f"Interface not found: {path.name}")
+    return FileResponse(path)
 
- const formData = new FormData();
- formData.append("file", selectedFile);
 
- try {
-  const response = await fetch("/api/inspect", {
-   method: "POST",
-   body: formData
-  });
+def require_ai():
+    if client is None:
+        raise HTTPException(
+            503,
+            "AI service is not configured. Check GEMINI_API_KEY."
+        )
+    return client
 
-  const data = await response.json();
 
-  if (!response.ok) {
-   throw new Error(data.detail || "Inspection failed");
-  }
+def clean_json(text):
+    text = text.strip()
 
-  displayResults(data);
+    if text.startswith("```"):
+        text = text.replace("```json", "", 1)
+        text = text.replace("```", "").strip()
 
- } catch (error) {
-  showError(error.message);
- } finally {
-  loading.style.display = "none";
-  scanButton.disabled = false;
- }
-});
+    start = text.find("{")
+    end = text.rfind("}")
 
-function displayResults(data) {
- results.style.display = "block";
+    if start == -1 or end == -1:
+        raise ValueError("Invalid JSON response")
 
- const objects = Array.isArray(data.objects) ? data.objects : [];
+    return json.loads(text[start:end + 1])
 
- document.getElementById("objectCount").textContent =
-  data.object_count ?? objects.reduce((sum, obj) => sum + (Number(obj.count) || 0), 0);
 
- document.getElementById("anomalyCount").textContent =
-  data.anomaly_count ?? objects.filter(obj => obj.anomaly).length;
+def normalize_result(data):
+    objects = data.get("objects", [])
 
- const scores = objects
-  .map(obj => Number(obj.confidence))
-  .filter(score => Number.isFinite(score));
+    if not isinstance(objects, list):
+        objects = []
 
- document.getElementById("confidence").textContent =
-  scores.length
-   ? Math.round(scores.reduce((a,b) => a+b,0) / scores.length * 100) + "%"
-   : "--";
+    clean_objects = []
 
- const list = document.getElementById("objectList");
- list.replaceChildren();
+    for obj in objects:
+        if not isinstance(obj, dict):
+            continue
 
- if (!objects.length) {
-  list.textContent = "NO OBJECTS RETURNED.";
- }
+        try:
+            confidence = float(obj.get("confidence", 0))
+        except (TypeError, ValueError):
+            confidence = 0
 
- objects.forEach(obj => {
-  const item = document.createElement("div");
-  item.className = "result-item";
+        confidence = max(0, min(1, confidence))
 
-  const head = document.createElement("div");
-  head.className = "result-head";
+        try:
+            count = max(1, int(obj.get("count", 1)))
+        except (TypeError, ValueError):
+            count = 1
 
-  const name = document.createElement("span");
-  name.textContent = (obj.label || "UNKNOWN").toUpperCase();
+        clean_objects.append({
+            "label": str(obj.get("label", "UNKNOWN"))[:100],
+            "count": count,
+            "confidence": confidence,
+            "anomaly": bool(obj.get("anomaly", False)),
+            "reason": str(obj.get("reason", ""))[:500]
+        })
 
-  const flag = document.createElement("span");
-  flag.className = "flag";
-  flag.textContent = obj.anomaly ? "REVIEW REQUIRED" : "DETECTED";
+    return {
+        "objects": clean_objects,
+        "object_count": sum(obj["count"] for obj in clean_objects),
+        "anomaly_count": sum(
+            1 for obj in clean_objects if obj["anomaly"]
+        ),
+        "summary": str(data.get("summary", "No summary available.")),
+        "limitations": str(
+            data.get("limitations", "Visual analysis has limitations.")
+        )
+    }
 
-  const info = document.createElement("div");
-  info.className = "result-info";
-  info.textContent =
-   "COUNT: " + (obj.count ?? 1) +
-   " | CONFIDENCE: " +
-   (Number.isFinite(Number(obj.confidence))
-    ? Math.round(Number(obj.confidence) * 100) + "%"
-    : "UNKNOWN") +
-   "\n" + (obj.reason || "");
 
-  head.append(name, flag);
-  item.append(head, info);
-  list.append(item);
- });
+# ==========================================
+# MAIN INTERFACES
+# ==========================================
 
- document.getElementById("summary").textContent =
-  data.summary || "No summary available.";
+@app.get("/")
+async def home():
+    return get_file_response(HOME_FILE)
 
- document.getElementById("limitations").textContent =
-  data.limitations || "No additional limitations reported.";
 
- results.scrollIntoView({behavior:"smooth"});
+@app.get("/scanner")
+@app.get("/scanner.html")
+async def scanner():
+    return get_file_response(SCANNER_FILE)
+
+
+@app.get("/traffic")
+@app.get("/traffic.html")
+async def traffic():
+    return get_file_response(TRAFFIC_FILE)
+
+
+# ==========================================
+# SYSTEM STATUS
+# ==========================================
+
+@app.get("/api/status")
+async def system_status():
+    return {
+        "application": APP_NAME,
+        "version": VERSION,
+        "status": "online",
+        "scanner": SCANNER_FILE.exists(),
+        "traffic": TRAFFIC_FILE.exists(),
+        "ai_configured": client is not None,
+        "vehicle_detection": "not_connected",
+        "license_plate_recognition": "not_connected",
+        "speed_estimation": "not_connected",
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
+
+@app.get("/health")
+async def health():
+    return {
+        "status": "healthy",
+        "service": APP_NAME
+    }
+
+
+# ==========================================
+# FORENSIC SCANNER AI
+# ==========================================
+
+@app.post("/api/inspect")
+async def inspect_file(file: UploadFile = File(...)):
+
+    ai = require_ai()
+
+    if not file.filename:
+        raise HTTPException(400, "Filename is required.")
+
+    content = await file.read()
+
+    if not content:
+        raise HTTPException(400, "Uploaded file is empty.")
+
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(413, "File exceeds 10 MB limit.")
+
+    mime_type = file.content_type or ""
+
+    allowed_types = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    ]
+
+    if mime_type not in allowed_types:
+        raise HTTPException(415, "Only JPG, PNG and WEBP images are supported.")
+
+    prompt = """
+You are YAXI AI BLACKSITE, a professional visual intelligence system.
+
+Carefully inspect the uploaded image.
+
+Return ONLY valid JSON. Do not use Markdown or code fences.
+
+Use exactly this structure:
+
+{
+  "objects": [
+    {
+      "label": "object name",
+      "count": 1,
+      "confidence": 0.95,
+      "anomaly": false,
+      "reason": "short explanation"
+    }
+  ],
+  "summary": "Detailed visual analysis.",
+  "limitations": "Explain uncertainty and limitations."
 }
 
-document.getElementById("reportButton").addEventListener("click", () => {
- window.location.href = "/api/report";
-});
-</script>
+RULES:
 
-</body>
-</html>
+1. Identify clearly visible objects only.
+2. Count objects conservatively.
+3. Confidence must be between 0 and 1.
+4. Mark anomaly true only when there is a visible reason for concern.
+5. Never invent objects or details.
+6. Never claim malware or digital compromise from an ordinary image.
+7. If no identifiable objects exist, return an empty objects array.
+8. Explain uncertainty honestly.
+9. Provide a useful professional summary.
+"""
+
+    try:
+        response = ai.models.generate_content(
+            model=MODEL,
+            contents=[
+                types.Part.from_bytes(
+                    data=content,
+                    mime_type=mime_type
+                ),
+                prompt
+            ],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                temperature=0.2
+            )
+        )
+
+        raw_text = response.text or ""
+
+        if not raw_text.strip():
+            raise ValueError("AI returned an empty response.")
+
+        try:
+            parsed = clean_json(raw_text)
+            result = normalize_result(parsed)
+
+        except (ValueError, json.JSONDecodeError, TypeError):
+            logger.warning("AI returned invalid JSON. Using text fallback.")
+
+            result = {
+                "objects": [],
+                "object_count": 0,
+                "anomaly_count": 0,
+                "summary": raw_text,
+                "limitations": (
+                    "Structured object information was unavailable. "
+                    "The original AI analysis is displayed above."
+                )
+            }
+
+        last_result.update({
+            "status": "completed",
+            "filename": file.filename,
+            **result,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        })
+
+        return {
+            "status": "success",
+            "filename": file.filename,
+            **result
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as exc:
+        logger.exception("Scanner analysis failed")
+
+        error_text = str(exc)
+
+        if any(code in error_text for code in ["503", "429", "UNAVAILABLE"]):
+            raise HTTPException(
+                503,
+                "Gemini is temporarily busy. Please try again later."
+            )
+
+        raise HTTPException(
+            502,
+            "AI analysis failed. Check server logs."
+        )
+
+
+# ==========================================
+# LAST SCAN RESULT
+# ==========================================
+
+@app.get("/api/last-result")
+async def get_last_result():
+    return last_result
+
+
+# ==========================================
+# PDF REPORT
+# ==========================================
+
+@app.get("/api/report")
+async def export_report():
+
+    if last_result["status"] != "completed":
+        raise HTTPException(404, "No completed scan is available.")
+
+    buffer = io.BytesIO()
+
+    document = SimpleDocTemplate(buffer)
+    styles = getSampleStyleSheet()
+
+    story = []
+
+    def safe_text(value):
+        value = str(value)
+        value = value.encode("latin-1", "replace").decode("latin-1")
+        return escape(value)
+
+    story.append(Paragraph("YAXI.AI BLACKSITE", styles["Title"]))
+    story.append(Paragraph("FORENSIC INTELLIGENCE REPORT", styles["Heading2"]))
+    story.append(Spacer(1, 20))
+
+    story.append(Paragraph(
+        "Filename: " + safe_text(last_result["filename"]),
+        styles["Normal"]
+    ))
+
+    story.append(Paragraph(
+        "Detected objects: " + str(last_result["object_count"]),
+        styles["Normal"]
+    ))
+
+    story.append(Paragraph(
+        "Review flags: " + str(last_result["anomaly_count"]),
+        styles["Normal"]
+    ))
+
+    story.append(Spacer(1, 15))
+    story.append(Paragraph("AI ANALYSIS", styles["Heading2"]))
+    story.append(Paragraph(
+        safe_text(last_result["summary"]),
+        styles["Normal"]
+    ))
+
+    story.append(Spacer(1, 15))
+    story.append(Paragraph("SYSTEM LIMITATIONS", styles["Heading2"]))
+    story.append(Paragraph(
+        safe_text(last_result["limitations"]),
+        styles["Normal"]
+    ))
+
+    story.append(Spacer(1, 20))
+    story.append(Paragraph(
+        "Generated: " + safe_text(last_result["updated_at"]),
+        styles["Normal"]
+    ))
+
+    document.build(story)
+    buffer.seek(0)
+
+    return StreamingResponse(
+        buffer,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": 'attachment; filename="YAXI_Report.pdf"'
+        }
+    )
+
+
+# ==========================================
+# TRAFFIC AI
+# ==========================================
+
+@app.get("/api/traffic/status")
+async def traffic_status():
+    return {
+        "module": "YAXI TRAFFIC AI",
+        "status": "online",
+        "camera_connected": False,
+        "vehicle_detection": False,
+        "plate_recognition": False,
+        "speed_estimation": False,
+        "message": "Traffic AI engine is not connected yet."
+    }
+
+
+@app.post("/api/traffic/analyze")
+async def traffic_analyze():
+    raise HTTPException(
+        501,
+        "Vehicle detection engine is not installed yet."
+    )
+
+
+# ==========================================
+# ERROR HANDLING
+# ==========================================
+
+@app.exception_handler(404)
+async def not_found_handler(request, exc):
+    return JSONResponse(
+        status_code=404,
+        content={"error": "Resource not found"}
+    )
+
+
+# ==========================================
+# STARTUP
+# ==========================================
+
+@app.on_event("startup")
+async def startup_event():
+    logger.info("%s v%s started", APP_NAME, VERSION)
+    logger.info("Scanner interface: %s", SCANNER_FILE.exists())
+    logger.info("Traffic interface: %s", TRAFFIC_FILE.exists())
+    logger.info("Gemini configured: %s", client is not None)
