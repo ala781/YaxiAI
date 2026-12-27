@@ -266,6 +266,25 @@ fileInput.addEventListener("change",()=>{
 video.addEventListener("loadedmetadata",resizeCanvas);
 
 document.getElementById("play").onclick=async()=>{
+ if(!model){
+  status("AI model is still loading. Please wait...");
+  return;
+ }
+
+ if(!video.srcObject&&!video.src){
+  status("Upload a video or start the camera first.");
+  return;
+ }
+
+ try{
+  await video.play();
+  startLoop();
+  status("VIDEO AI ANALYSIS RUNNING ●");
+ }catch(e){
+  status("Playback failed: "+e.message);
+  console.error(e);
+ }
+};
  if(!model){status("AI model is not ready.");return;}
  if(!video.srcObject&&!video.src){
   status("Upload a video or start the camera first.");
