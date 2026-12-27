@@ -72,11 +72,17 @@ def require_ai():
 # ==========================================
 # MAIN INTERFACES
 # ==========================================
+ 
+HOME_FILE = BASE_DIR / "home.html"
 
 @app.get("/")
 async def home():
-    return get_file_response(SCANNER_FILE)
+    return get_file_response(HOME_FILE)
 
+@app.get("/scanner")
+@app.get("/scanner.html")
+async def scanner():
+    return get_file_response(SCANNER_FILE)
 
 @app.get("/traffic")
 @app.get("/traffic.html")
