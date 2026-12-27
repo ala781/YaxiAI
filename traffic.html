@@ -3,368 +3,402 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080b09">
-<title>YAXI TRAFFIC AI</title>
+<title>YAXI.AI BLACKSITE - TRAFFIC</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#080b09;color:#eaffef;font-family:Arial,sans-serif;padding:16px}
-header{padding:18px 0;border-bottom:1px solid #24412e;margin-bottom:18px}
-.logo{color:#52ff83;font-size:24px;font-weight:900}
-.sub{color:#789b81;font-size:11px;letter-spacing:2px;margin-top:6px}
-.panel{background:#101812;border:1px solid #263d2d;border-radius:14px;padding:15px;margin-bottom:14px}
-h3{font-size:13px;color:#7aff9d;letter-spacing:1px;margin-bottom:13px}
-.screen{position:relative;width:100%;background:#000;border-radius:10px;overflow:hidden;min-height:210px}
-video{display:block;width:100%;max-height:65vh;object-fit:contain}
-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-button,.upload{background:#163321;border:1px solid #39794b;color:#aaffbd;padding:13px 15px;border-radius:9px;font-weight:bold;font-size:12px;cursor:pointer}
-button:disabled{opacity:.4}
-.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.primary{background:#37e66c;color:#061009;border:0}
-input[type=file]{display:none}
-.status{font-size:12px;color:#9eb5a3;line-height:1.7;margin-top:12px}
-.dot{color:#53ff80}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.stat{background:#0b120d;border:1px solid #263d2d;border-radius:10px;padding:13px}
-.stat small{color:#789b81;font-size:10px}
-.stat strong{display:block;font-size:25px;color:#55ff83;margin-top:7px}
-.log{font-size:12px;color:#a6c3ad;line-height:1.9;max-height:160px;overflow:auto}
-.notice{font-size:11px;color:#819786;line-height:1.7}
+body{background:#080b09;color:#eef8f0;font-family:Arial,sans-serif;min-height:100vh}
+header{padding:20px;border-bottom:1px solid #243329;background:#0c110e}
+.logo{font-size:23px;font-weight:900;letter-spacing:2px}
+.logo span{color:#39ff88}
+.sub{font-size:10px;color:#39ff88;margin-top:7px;letter-spacing:2px}
+main{max-width:1200px;margin:auto;padding:16px}
+h2{font-size:17px;margin:12px 0}
+.panel{background:#101612;border:1px solid #243329;border-radius:12px;padding:14px;margin-bottom:15px}
+.screen{position:relative;width:100%;aspect-ratio:16/9;background:#000;border:1px solid #31553d;border-radius:9px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#video{display:none;width:100%;height:100%;object-fit:contain;background:#000}
+#overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#placeholder{text-align:center;color:#829187;padding:15px}
+#placeholder strong{display:block;color:#39ff88;font-size:35px;margin-bottom:10px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+button,.upload{background:#14251a;color:#39ff88;border:1px solid #31553d;padding:12px 14px;border-radius:7px;font-size:11px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.35;cursor:not-allowed}
+.upload input{display:none}
+#status{font-size:12px;color:#39ff88;margin-top:14px;line-height:1.6}
+#engine{font-size:11px;color:#829187;margin-top:7px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:14px}
+.stat{background:#0c120e;border:1px solid #243329;padding:13px;border-radius:8px}
+.stat small{font-size:10px;color:#829187}
+.stat strong{display:block;color:#39ff88;font-size:25px;margin-top:8px}
+#log{font-size:12px;color:#829187;line-height:1.8;margin-top:12px}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 
 <body>
 <header>
- <div class="logo">YAXI.AI 💀</div>
+ <div class="logo">YAXI<span>.AI</span> 💀</div>
  <div class="sub">BLACKSITE / TRAFFIC INTELLIGENCE</div>
 </header>
 
-<section class="panel">
- <h3>● CAMERA FEED</h3>
- <div class="screen">
-  <video id="video" playsinline muted></video>
-  <canvas id="overlay"></canvas>
- </div>
- <div class="controls">
-  <label class="upload" for="file">UPLOAD VIDEO</label>
-  <input id="file" type="file" accept="video/*">
-  <button id="camera">LIVE CAMERA</button>
-  <button id="play" disabled>PLAY</button>
-  <button id="pause" disabled>PAUSE</button>
-  <button id="reset">RESET</button>
- </div>
- <div class="status" id="status"><span class="dot">●</span> Loading AI model...</div>
-</section>
+<main>
+ <section class="panel">
+  <h2>● CAMERA FEED</h2>
 
-<section class="panel">
- <h3>DETECTED VEHICLES</h3>
- <div class="stats">
-  <div class="stat"><small>VISIBLE NOW</small><strong id="visible">0</strong></div>
-  <div class="stat"><small>TRACKED IDs</small><strong id="total">0</strong></div>
-  <div class="stat"><small>CARS</small><strong id="cars">0</strong></div>
-  <div class="stat"><small>MOTORCYCLES</small><strong id="motos">0</strong></div>
-  <div class="stat"><small>BUSES</small><strong id="buses">0</strong></div>
-  <div class="stat"><small>TRUCKS</small><strong id="trucks">0</strong></div>
- </div>
-</section>
+  <div class="screen" id="screen">
+   <video id="video" playsinline webkit-playsinline controls></video>
+   <canvas id="overlay"></canvas>
+   <div id="placeholder">
+    <strong>◉</strong>
+    UPLOAD A VIDEO OR START CAMERA
+   </div>
+  </div>
 
-<section class="panel">
- <h3>VEHICLE LOG</h3>
- <div class="log" id="log">No vehicles detected yet.</div>
-</section>
+  <div class="controls">
+   <label class="upload">
+    UPLOAD VIDEO
+    <input id="file" type="file" accept="video/*">
+   </label>
+   <button id="camera">LIVE CAMERA</button>
+   <button id="play" disabled>PLAY</button>
+   <button id="pause" disabled>PAUSE</button>
+   <button id="reset" disabled>RESET</button>
+  </div>
 
-<section class="panel">
- <h3>AI ENGINE</h3>
- <div class="status" id="engine">Initializing...</div>
- <p class="notice">
-  Detection runs locally in your browser. Internet is needed to load the AI model.
-  Results depend on camera quality and device performance.
-  This version does not provide license plate recognition or real speed measurement.
- </p>
-</section>
+  <div id="status">● Ready. Choose a video to begin.</div>
+  <div id="engine">AI ENGINE: WAITING FOR MODEL</div>
+ </section>
+
+ <section class="panel">
+  <h2>DETECTED VEHICLES</h2>
+  <div class="stats">
+   <div class="stat"><small>VISIBLE NOW</small><strong id="visible">0</strong></div>
+   <div class="stat"><small>TRACKED IDs</small><strong id="tracked">0</strong></div>
+   <div class="stat"><small>CARS</small><strong id="cars">0</strong></div>
+   <div class="stat"><small>MOTORCYCLES</small><strong id="motorcycles">0</strong></div>
+   <div class="stat"><small>BUSES</small><strong id="buses">0</strong></div>
+   <div class="stat"><small>TRUCKS</small><strong id="trucks">0</strong></div>
+  </div>
+ </section>
+
+ <section class="panel">
+  <h2>VEHICLE LOG</h2>
+  <div id="log">No vehicles detected yet.</div>
+ </section>
+</main>
 
 <script>
 const video=document.getElementById("video");
 const canvas=document.getElementById("overlay");
 const ctx=canvas.getContext("2d");
+const file=document.getElementById("file");
+const placeholder=document.getElementById("placeholder");
 const statusBox=document.getElementById("status");
 const engine=document.getElementById("engine");
-const fileInput=document.getElementById("file");
+const playBtn=document.getElementById("play");
+const pauseBtn=document.getElementById("pause");
+const resetBtn=document.getElementById("reset");
 
 let model=null;
-let stream=null;
+let modelReady=false;
+let videoReady=false;
 let running=false;
 let busy=false;
-let timer=null;
+let cameraStream=null;
+let animationTimer=null;
+let oldURL=null;
+let seen=new Set();
 let nextId=1;
-let tracks=[];
-let logItems=[];
-let lastPredictions=[];
+let logLines=[];
 
-const vehicleClasses=["car","motorcycle","bus","truck"];
-
-function status(message){
- statusBox.textContent=message;
+function say(message){
+ statusBox.textContent="● "+message;
 }
 
-async function loadModel(){
- try{
-  status("Loading TensorFlow.js...");
-  await tf.ready();
-  status("Loading vehicle detection model...");
-  model=await cocoSsd.load({base:"lite_mobilenet_v2"});
-  engine.textContent="AI ENGINE: READY | COCO-SSD | BROWSER MODE";
-  status("AI MODEL READY. Upload a video or start live camera.");
-  document.getElementById("play").disabled=false;
-  document.getElementById("pause").disabled=false;
- }catch(error){
-  engine.textContent="AI ENGINE: ERROR";
-  status("Model loading failed. Check internet and reload the page.");
-  console.error(error);
- }
+function updateButtons(){
+ playBtn.disabled=!videoReady;
+ pauseBtn.disabled=!videoReady;
+ resetBtn.disabled=!videoReady;
 }
 
 function resizeCanvas(){
- if(!video.videoWidth)return;
- canvas.width=video.videoWidth;
- canvas.height=video.videoHeight;
+ const rect=canvas.getBoundingClientRect();
+ canvas.width=Math.max(1,Math.round(rect.width));
+ canvas.height=Math.max(1,Math.round(rect.height));
 }
 
 function clearCanvas(){
  ctx.clearRect(0,0,canvas.width,canvas.height);
 }
 
-function draw(predictions){
+function showVideo(){
+ video.style.display="block";
+ placeholder.style.display="none";
  resizeCanvas();
- clearCanvas();
-
- let visible=0;
- let counts={car:0,motorcycle:0,bus:0,truck:0};
-
- predictions.forEach(p=>{
-  if(!vehicleClasses.includes(p.class)||p.score<0.4)return;
-  visible++;
-  counts[p.class]++;
-
-  const [x,y,w,h]=p.bbox;
-  ctx.strokeStyle="#38ff70";
-  ctx.lineWidth=Math.max(2,canvas.width/400);
-  ctx.strokeRect(x,y,w,h);
-
-  const label=p.class.toUpperCase()+" "+Math.round(p.score*100)+"%";
-  ctx.font="bold 14px Arial";
-  const width=ctx.measureText(label).width+12;
-  ctx.fillStyle="#38ff70";
-  ctx.fillRect(x,Math.max(0,y-24),width,24);
-  ctx.fillStyle="#061009";
-  ctx.fillText(label,x+6,Math.max(17,y-7));
- });
-
- document.getElementById("visible").textContent=visible;
- document.getElementById("cars").textContent=counts.car;
- document.getElementById("motos").textContent=counts.motorcycle;
- document.getElementById("buses").textContent=counts.bus;
- document.getElementById("trucks").textContent=counts.truck;
-
- return predictions.filter(p=>vehicleClasses.includes(p.class)&&p.score>=0.4);
 }
 
-function updateTracks(detections){
- const now=Date.now();
- const used=new Set();
+function resetCounts(){
+ ["visible","tracked","cars","motorcycles","buses","trucks"].forEach(id=>{
+  document.getElementById(id).textContent="0";
+ });
+ seen.clear();
+ nextId=1;
+ logLines=[];
+ document.getElementById("log").textContent="No vehicles detected yet.";
+ clearCanvas();
+}
 
- detections.forEach(p=>{
-  const [x,y,w,h]=p.bbox;
-  const cx=x+w/2,cy=y+h/2;
-  let best=null,bestDist=Infinity;
+async function loadModel(){
+ try{
+  say("Loading AI model. Video playback can still work.");
+  await tf.ready();
+  model=await cocoSsd.load({base:"lite_mobilenet_v2"});
+  modelReady=true;
+  engine.textContent="AI ENGINE: READY / COCO-SSD";
+  say("AI model ready. Upload a video or start camera.");
+ }catch(error){
+  engine.textContent="AI ENGINE: MODEL LOAD FAILED";
+  say("AI model could not load. Check internet and reload.");
+  console.error(error);
+ }
+}
 
-  tracks.forEach(t=>{
-   if(used.has(t.id)||t.class!==p.class)return;
-   const d=Math.hypot(cx-t.cx,cy-t.cy);
-   if(d<Math.max(55,w*0.65)&&d<bestDist){
-    best=t;bestDist=d;
-   }
+file.addEventListener("change",()=>{
+ const selected=file.files && file.files[0];
+ if(!selected)return;
+
+ if(!selected.type.startsWith("video/")){
+  say("Please choose a valid video file.");
+  return;
+ }
+
+ stopDetection();
+ stopCamera();
+
+ if(oldURL)URL.revokeObjectURL(oldURL);
+ oldURL=URL.createObjectURL(selected);
+
+ video.pause();
+ video.removeAttribute("src");
+ video.src=oldURL;
+ video.load();
+
+ videoReady=false;
+ updateButtons();
+ resetCounts();
+ say("Opening video...");
+
+ video.onloadedmetadata=()=>{
+  videoReady=true;
+  showVideo();
+  updateButtons();
+  say("Video loaded. Press PLAY to start.");
+ };
+
+ video.onerror=()=>{
+  videoReady=false;
+  updateButtons();
+  say("Video could not be opened. Try another video format.");
+ };
+});
+
+video.addEventListener("loadeddata",()=>{
+ if(video.videoWidth>0){
+  showVideo();
+  videoReady=true;
+  updateButtons();
+ }
+});
+
+video.addEventListener("ended",()=>{
+ stopDetection();
+ say("Video finished.");
+});
+
+playBtn.addEventListener("click",async()=>{
+ if(!videoReady)return;
+
+ try{
+  await video.play();
+  if(modelReady){
+   startDetection();
+   say("VIDEO AI ANALYSIS RUNNING");
+  }else{
+   say("Video playing. AI model is still loading.");
+  }
+ }catch(error){
+  say("Playback failed. Tap PLAY again.");
+  console.error(error);
+ }
+});
+
+pauseBtn.addEventListener("click",()=>{
+ video.pause();
+ stopDetection();
+ say("Video paused.");
+});
+
+resetBtn.addEventListener("click",()=>{
+ video.pause();
+ try{video.currentTime=0;}catch(e){}
+ stopDetection();
+ resetCounts();
+ say("Video reset. Press PLAY to start again.");
+});
+
+document.getElementById("camera").addEventListener("click",async()=>{
+ try{
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+   say("Camera is unavailable. Open this page using HTTPS.");
+   return;
+  }
+
+  stopDetection();
+  if(oldURL){URL.revokeObjectURL(oldURL);oldURL=null;}
+  video.pause();
+  video.removeAttribute("src");
+  video.srcObject=null;
+
+  cameraStream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:"environment"},
+   audio:false
   });
 
-  if(best){
-   best.cx=cx;best.cy=cy;best.last=now;
-   used.add(best.id);
+  video.srcObject=cameraStream;
+  videoReady=true;
+  showVideo();
+  updateButtons();
+  await video.play();
+  resetCounts();
+
+  if(modelReady){
+   startDetection();
+   say("LIVE CAMERA AI RUNNING");
   }else{
-   const t={id:nextId++,class:p.class,cx,cy,last:now};
-   tracks.push(t);
-   used.add(t.id);
-   logItems.unshift("Vehicle #"+t.id+" — "+p.class);
+   say("Camera running. Waiting for AI model.");
   }
- });
+ }catch(error){
+  say("Camera error: "+error.message);
+  console.error(error);
+ }
+});
 
- tracks=tracks.filter(t=>now-t.last<1800);
- document.getElementById("total").textContent=nextId-1;
-
- logItems=logItems.slice(0,12);
- document.getElementById("log").innerHTML=
-  logItems.length?logItems.map(x=>"<div>"+x+"</div>").join(""):"No vehicles detected yet.";
+function stopCamera(){
+ if(cameraStream){
+  cameraStream.getTracks().forEach(track=>track.stop());
+  cameraStream=null;
+ }
+ if(video.srcObject)video.srcObject=null;
 }
 
-async function detect(){
- if(!model||!running||busy||video.readyState<2)return;
+function stopDetection(){
+ running=false;
+ if(animationTimer){
+  clearTimeout(animationTimer);
+  animationTimer=null;
+ }
+}
+
+function startDetection(){
+ if(!modelReady || !videoReady)return;
+ stopDetection();
+ running=true;
+ detectLoop();
+}
+
+async function detectLoop(){
+ if(!running)return;
+
+ if(!model || video.readyState<2 || video.paused){
+  animationTimer=setTimeout(detectLoop,300);
+  return;
+ }
+
+ if(busy){
+  animationTimer=setTimeout(detectLoop,300);
+  return;
+ }
+
  busy=true;
  try{
-  const predictions=await model.detect(video,20,0.4);
-  const vehicles=draw(predictions);
-  updateTracks(vehicles);
-  status("AI ACTIVE ● "+vehicles.length+" vehicles visible");
+  const predictions=await model.detect(video);
+  drawPredictions(predictions);
  }catch(error){
-  status("Detection error. Try another video.");
   console.error(error);
+  say("Detection error: "+error.message);
  }finally{
   busy=false;
  }
+
+ if(running)animationTimer=setTimeout(detectLoop,350);
 }
 
-function startLoop(){
- stopLoop();
- running=true;
- const loop=async()=>{
-  if(!running)return;
-  await detect();
-  timer=setTimeout(loop,350);
- };
- loop();
-}
-
-function stopLoop(){
- running=false;
- if(timer)clearTimeout(timer);
- timer=null;
-}
-
-fileInput.addEventListener("change",()=>{
- const file=fileInput.files[0];
- if(!file)return;
- if(!file.type.startsWith("video/")){
-  status("Please select a video file.");
-  return;
- }
- stopCamera();
- stopLoop();
- video.src=URL.createObjectURL(file);
-video.controls=true;
-video.style.display="block";
-video.style.width="100%";
-video.style.height="auto";
-video.style.objectFit="contain";
-video.load();
-
-video.onloadeddata=()=>{
- status("VIDEO LOADED SUCCESSFULLY");
+function drawPredictions(predictions){
  resizeCanvas();
-};
- 
- 
- tracks=[];
- nextId=1;
- logItems=[];
- document.getElementById("total").textContent="0";
- document.getElementById("log").textContent="Video ready.";
  clearCanvas();
- status("Video loaded. Press PLAY to start AI detection.");
-});
 
-video.addEventListener("loadedmetadata",resizeCanvas);
+ const vw=video.videoWidth;
+ const vh=video.videoHeight;
+ if(!vw || !vh)return;
 
-document.getElementById("play").onclick=async()=>{
- if(!model){
-  status("AI model is still loading. Please wait...");
-  return;
- }
+ const scale=Math.min(canvas.width/vw,canvas.height/vh);
+ const offsetX=(canvas.width-vw*scale)/2;
+ const offsetY=(canvas.height-vh*scale)/2;
 
- if(!video.srcObject&&!video.src){
-  status("Upload a video or start the camera first.");
-  return;
- }
+ let counts={car:0,motorcycle:0,bus:0,truck:0};
+ let visible=0;
 
- try{
-  await video.play();
-  startLoop();
-  status("VIDEO AI ANALYSIS RUNNING ●");
- }catch(e){
-  status("Playback failed: "+e.message);
-  console.error(e);
- }
-};
- if(!model){status("AI model is not ready.");return;}
- if(!video.srcObject&&!video.src){
-  status("Upload a video or start the camera first.");
-  return;
- }
- try{
-  await video.play();
-  startLoop();
-  status("Video AI analysis running...");
- }catch(e){status("Could not play video.");}
-};
+ predictions.forEach(item=>{
+  const type=item.class;
+  if(!["car","motorcycle","bus","truck"].includes(type))return;
+  if(item.score<0.40)return;
 
-document.getElementById("pause").onclick=()=>{
- stopLoop();
- video.pause();
- status("Analysis paused.");
-};
+  visible++;
+  counts[type]++;
 
-function stopCamera(){
- stopLoop();
- if(stream){
-  stream.getTracks().forEach(t=>t.stop());
-  stream=null;
- }
- video.srcObject=null;
+  const [x,y,w,h]=item.bbox;
+  const X=offsetX+x*scale;
+  const Y=offsetY+y*scale;
+  const W=w*scale;
+  const H=h*scale;
+
+  ctx.strokeStyle="#39ff88";
+  ctx.lineWidth=2;
+  ctx.strokeRect(X,Y,W,H);
+
+  const label=type.toUpperCase()+" "+Math.round(item.score*100)+"%";
+  ctx.font="bold 12px Arial";
+  const labelWidth=ctx.measureText(label).width+10;
+  ctx.fillStyle="#39ff88";
+  ctx.fillRect(X,Y-20,labelWidth,20);
+  ctx.fillStyle="#061009";
+  ctx.fillText(label,X+5,Y-6);
+
+  const key=type+"-"+Math.round(x/30)+"-"+Math.round(y/30);
+  if(!seen.has(key)){
+   seen.add(key);
+   const id="YAXI-"+String(nextId++).padStart(3,"0");
+   logLines.unshift(id+" — "+type.toUpperCase());
+  }
+ });
+
+ document.getElementById("visible").textContent=visible;
+ document.getElementById("tracked").textContent=seen.size;
+ document.getElementById("cars").textContent=counts.car;
+ document.getElementById("motorcycles").textContent=counts.motorcycle;
+ document.getElementById("buses").textContent=counts.bus;
+ document.getElementById("trucks").textContent=counts.truck;
+
+ document.getElementById("log").textContent=
+  logLines.length?logLines.slice(0,15).join(" | "):"No vehicles detected yet.";
 }
 
-document.getElementById("camera").onclick=async()=>{
- if(!model){status("Wait for AI model to load.");return;}
- try{
-  stopCamera();
-  video.pause();
-  video.removeAttribute("src");
-  video.controls=false;
-  stream=await navigator.mediaDevices.getUserMedia({
-   video:{facingMode:{ideal:"environment"}},
-   audio:false
-  });
-  video.srcObject=stream;
-  await video.play();
-  tracks=[];
-  nextId=1;
-  logItems=[];
-  startLoop();
-  status("LIVE CAMERA ACTIVE ● AI DETECTION RUNNING");
- }catch(error){
-  status("Camera unavailable. Allow camera permission and use HTTPS.");
-  console.error(error);
- }
-};
-
-document.getElementById("reset").onclick=()=>{
- stopCamera();
- stopLoop();
- video.pause();
- video.removeAttribute("src");
- video.load();
- video.controls=false;
- tracks=[];
- nextId=1;
- logItems=[];
- clearCanvas();
- ["visible","total","cars","motos","buses","trucks"].forEach(id=>{
-  document.getElementById(id).textContent="0";
- });
- document.getElementById("log").textContent="No vehicles detected yet.";
- status(model?"Ready for a new video or camera.":"Loading AI model...");
-};
-
+window.addEventListener("resize",resizeCanvas);
 loadModel();
 </script>
 </body>
