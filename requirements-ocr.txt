@@ -1,0 +1,9 @@
+
+fastapi
+uvicorn
+python-multipart
+ultralytics
+opencv-python-headless
+paddleocr==3.0.3
+paddlepaddle==3.0.0
+huggingface_hub
