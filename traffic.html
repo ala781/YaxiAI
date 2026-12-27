@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#070b08">
-<title>YAXI.AI | FAST TRAFFIC AI</title>
+<title>YAXI.AI | TRAFFIC INTELLIGENCE</title>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
 <style>
@@ -55,7 +55,7 @@ input[type=file]{display:none}
 
 <main>
 <div class="hero">
-<div><div class="eyebrow">COMMAND CENTER / MODULE 08</div><h1>FAST <span>TRAFFIC AI</span></h1></div>
+<div><div class="eyebrow">COMMAND CENTER / MODULE 08</div><h1>SMART <span>TRAFFIC AI</span></h1></div>
 <div id="clock" style="color:var(--g);font:12px monospace"></div>
 </div>
 
@@ -65,11 +65,17 @@ input[type=file]{display:none}
 <div class="metric"><small>UPWARD</small><strong id="up">00</strong></div>
 <div class="metric"><small>DOWNWARD</small><strong id="down">00</strong></div>
 </div>
+
 <div class="metrics">
 <div class="metric"><small>CARS</small><strong id="cars">00</strong></div>
 <div class="metric"><small>MOTORCYCLES</small><strong id="motos">00</strong></div>
 <div class="metric"><small>TRUCKS</small><strong id="trucks">00</strong></div>
 <div class="metric"><small>BUSES</small><strong id="buses">00</strong></div>
+</div>
+
+<div class="metrics">
+<div class="metric"><small>BICYCLES</small><strong id="bicycles">00</strong></div>
+<div class="metric"><small>DETECTION FPS</small><strong id="fps">00</strong></div>
 </div>
 
 <div class="layout">
@@ -109,8 +115,8 @@ input[type=file]{display:none}
 <div class="row"><span>TensorFlow</span><b id="tf">WAIT</b></div>
 <div class="row"><span>COCO-SSD</span><b id="model">WAIT</b></div>
 <div class="row"><span>Detection</span><b id="det">WAIT</b></div>
-<div class="row"><span>Tracker</span><b>READY</b></div>
-<div class="row"><span>Counting</span><b>READY</b></div>
+<div class="row"><span>Tracker</span><b>ACTIVE</b></div>
+<div class="row"><span>Crossing logic</span><b>V2</b></div>
 </div>
 </section>
 <section class="panel">
@@ -120,24 +126,40 @@ input[type=file]{display:none}
 <section class="panel">
 <div class="heading"><span>PERFORMANCE</span></div>
 <div class="side">
-<div class="row"><span>Detection interval</span><b>80 MS</b></div>
 <div class="row"><span>Confidence</span><b>35%</b></div>
+<div class="row"><span>Counting line</span><b>50%</b></div>
+<div class="row"><span>Track memory</span><b>2.5 SEC</b></div>
 <div class="row"><span>Box response</span><b>FAST</b></div>
 </div>
 </section>
 </aside>
 </div>
-<div class="footer">YAXI.AI BLACKSITE / FAST VEHICLE TRACKING / V9.0</div>
+<div class="footer">YAXI.AI BLACKSITE / TRAFFIC INTELLIGENCE / V10.0</div>
 </main>
 
 <script>
 "use strict";
+
 const $=id=>document.getElementById(id);
-const video=$("video"),canvas=$("canvas"),ctx=canvas.getContext("2d");
-let model=null,running=false,busy=false,frame=0,stream=null,fileURL=null;
-let tracks=[],nextID=1,total=0,up=0,down=0;
+const video=$("video");
+const canvas=$("canvas");
+const ctx=canvas.getContext("2d");
+
+let model=null;
+let running=false,busy=false;
+let frame=0,stream=null,fileURL=null;
+let tracks=[],nextID=1;
+let total=0,up=0,down=0;
 let counts={car:0,motorcycle:0,truck:0,bus:0,bicycle:0};
 let events=[];
+let lastDetection=0;
+let fpsValue=0;
+let fpsFrames=0;
+let fpsStart=performance.now();
+
+const classes=["car","motorcycle","truck","bus","bicycle"];
+const COUNT_LINE=.5;
+const LINE_BAND=.025;
 
 function log(s){
  const d=document.createElement("div");
@@ -151,30 +173,36 @@ setInterval(clock,1000);clock();
 
 async function init(){
  try{
- status("AI LOADING");
- if(!window.tf)throw Error("TensorFlow library unavailable");
- await tf.ready();
- $("tf").textContent="READY";
- log("TENSORFLOW READY");
- if(!window.cocoSsd)throw Error("COCO-SSD library unavailable");
- $("model").textContent="DOWNLOADING";
- log("LOADING AI MODEL");
- model=await cocoSsd.load({base:"lite_mobilenet_v2"});
- $("model").textContent="READY";
- $("det").textContent="ONLINE";
- status("AI ENGINE READY");
- log("COCO-SSD READY");
+  status("AI LOADING");
+  if(!window.tf)throw Error("TensorFlow library unavailable");
+  await tf.ready();
+  $("tf").textContent="READY";
+  log("TENSORFLOW READY");
+
+  if(!window.cocoSsd)throw Error("COCO-SSD library unavailable");
+  $("model").textContent="DOWNLOADING";
+  log("LOADING AI MODEL");
+
+  model=await cocoSsd.load({base:"lite_mobilenet_v2"});
+
+  $("model").textContent="READY";
+  $("det").textContent="ONLINE";
+  status("AI ENGINE READY");
+  log("COCO-SSD READY");
  }catch(e){
- $("tf").textContent=window.tf?"ERROR":"FAILED";
- $("model").textContent="ERROR";
- status("AI ERROR");
- log("MODEL ERROR: "+e.message);
+  $("tf").textContent=window.tf?"ERROR":"FAILED";
+  $("model").textContent="ERROR";
+  status("AI ERROR");
+  log("MODEL ERROR: "+e.message);
  }
 }
 
-const classes=["car","motorcycle","truck","bus","bicycle"];
-function center(b){return{x:b[0]+b[2]/2,y:b[1]+b[3]/2}}
-function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function center(b){
+ return{x:b[0]+b[2]/2,y:b[1]+b[3]/2};
+}
+function distance(a,b){
+ return Math.hypot(a.x-b.x,a.y-b.y);
+}
 function iou(a,b){
  const x=Math.max(0,Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]));
  const y=Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]));
@@ -183,165 +211,385 @@ function iou(a,b){
 }
 function resize(){
  if(video.videoWidth){
- canvas.width=video.videoWidth;
- canvas.height=video.videoHeight;
+  canvas.width=video.videoWidth;
+  canvas.height=video.videoHeight;
  }
 }
-function crossing(t,oldY,newY){
- const line=canvas.height*.5;
+
+function sideOf(y){
+ const line=canvas.height*COUNT_LINE;
+ const band=canvas.height*LINE_BAND;
+ if(y<line-band)return -1;
+ if(y>line+band)return 1;
+ return 0;
+}
+
+function countVehicle(t,newY){
  if(t.counted)return;
- if((oldY<line&&newY>=line)||(oldY>line&&newY<=line)){
- t.counted=true;total++;counts[t.class]=(counts[t.class]||0)+1;
- if(newY<oldY)up++;else down++;
- const e={id:t.id,type:t.class.toUpperCase(),dir:newY<oldY?"UP":"DOWN",time:new Date().toLocaleTimeString()};
- events.unshift(e);events=events.slice(0,20);
- log("CROSSING / ID "+t.id+" / "+e.type);
+
+ const currentSide=sideOf(newY);
+
+ if(t.lastSide===0){
+  if(currentSide!==0)t.lastSide=currentSide;
+  return;
  }
+
+ if(currentSide!==0&&currentSide!==t.lastSide){
+  t.counted=true;
+  total++;
+  counts[t.class]=(counts[t.class]||0)+1;
+
+  if(currentSide===-1)up++;
+  else down++;
+
+  const direction=currentSide===-1?"UPWARD":"DOWNWARD";
+  const e={
+   id:t.id,
+   type:t.class.toUpperCase(),
+   dir:direction,
+   time:new Date().toLocaleTimeString()
+  };
+
+  events.unshift(e);
+  events=events.slice(0,25);
+
+  log("CROSSED / ID #"+t.id+" / "+e.type+" / "+direction);
+ }
+
+ if(currentSide!==0)t.lastSide=currentSide;
 }
+
 function update(dets){
  const now=performance.now();
  const available=new Set(tracks.map((_,i)=>i));
  const assigned=new Set();
  const pairs=[];
+
  dets.forEach((d,di)=>{
- if(!classes.includes(d.class))return;
- tracks.forEach((t,ti)=>{
- if(t.class!==d.class)return;
- const elapsed=Math.min((now-t.seen)/1000,.7);
- const predicted={x:t.center.x+t.vx*elapsed,y:t.center.y+t.vy*elapsed};
- const c=center(d.bbox);
- const dist=distance(predicted,c);
- const limit=Math.max(canvas.width,canvas.height)*.23;
- const ov=iou(t.box,d.bbox);
- if(dist<limit||ov>.08)pairs.push({di,ti,score:dist/limit-ov*.8});
+  if(!classes.includes(d.class))return;
+
+  tracks.forEach((t,ti)=>{
+   if(t.class!==d.class)return;
+
+   const elapsed=Math.min((now-t.seen)/1000,.8);
+   const predicted={
+    x:t.center.x+t.vx*elapsed,
+    y:t.center.y+t.vy*elapsed
+   };
+
+   const c=center(d.bbox);
+   const dist=distance(predicted,c);
+   const limit=Math.max(canvas.width,canvas.height)*.32;
+   const ov=iou(t.box,d.bbox);
+
+   if(dist<limit||ov>.03){
+    pairs.push({di,ti,score:dist/limit-ov*.8});
+   }
+  });
  });
- });
+
  pairs.sort((a,b)=>a.score-b.score);
+
  pairs.forEach(p=>{
- if(assigned.has(p.di)||!available.has(p.ti))return;
- const t=tracks[p.ti],d=dets[p.di];
- const old=t.center,next=center(d.bbox);
- const dt=Math.max((now-t.seen)/1000,.025);
- t.vx=t.vx*.2+(next.x-old.x)/dt*.8;
- t.vy=t.vy*.2+(next.y-old.y)/dt*.8;
- crossing(t,old.y,next.y);
- t.box=d.bbox.slice();t.center=next;t.seen=now;t.score=d.score;
- assigned.add(p.di);available.delete(p.ti);
+  if(assigned.has(p.di)||!available.has(p.ti))return;
+
+  const t=tracks[p.ti];
+  const d=dets[p.di];
+  const old=t.center;
+  const next=center(d.bbox);
+  const dt=Math.max((now-t.seen)/1000,.025);
+
+  t.vx=t.vx*.2+(next.x-old.x)/dt*.8;
+  t.vy=t.vy*.2+(next.y-old.y)/dt*.8;
+
+  countVehicle(t,next.y);
+
+  t.box=d.bbox.slice();
+  t.center=next;
+  t.seen=now;
+  t.score=d.score;
+
+  assigned.add(p.di);
+  available.delete(p.ti);
  });
+
  dets.forEach((d,i)=>{
- if(!classes.includes(d.class)||assigned.has(i))return;
- const c=center(d.bbox);
- tracks.push({id:nextID++,class:d.class,box:d.bbox.slice(),center:c,vx:0,vy:0,seen:now,score:d.score,counted:false});
+  if(!classes.includes(d.class)||assigned.has(i))return;
+
+  const c=center(d.bbox);
+  const initialSide=sideOf(c.y);
+
+  tracks.push({
+   id:nextID++,
+   class:d.class,
+   box:d.bbox.slice(),
+   center:c,
+   vx:0,vy:0,
+   seen:now,
+   score:d.score,
+   counted:false,
+   lastSide:initialSide
+  });
  });
- tracks=tracks.filter(t=>now-t.seen<2200);
+
+ tracks=tracks.filter(t=>now-t.seen<2500);
 }
+
 function draw(){
  ctx.clearRect(0,0,canvas.width,canvas.height);
- const line=canvas.height*.5;
- ctx.strokeStyle="#d8ff72";ctx.lineWidth=2;ctx.setLineDash([10,8]);
- ctx.beginPath();ctx.moveTo(0,line);ctx.lineTo(canvas.width,line);ctx.stroke();ctx.setLineDash([]);
- ctx.fillStyle="#d8ff72";ctx.font="bold 12px Arial";
- ctx.fillText("YAXI COUNTING LINE",10,line-8);
- const now=performance.now();
- tracks.forEach(t=>{
- const age=(now-t.seen)/1000;
- if(age>2.2)return;
- const [x,y,w,h]=t.box;
- // Predict a short distance during brief detection gaps.
- const px=x+t.vx*Math.min(age,.35);
- const py=y+t.vy*Math.min(age,.35);
- const pw=w,ph=h;
- ctx.strokeStyle="#65ff91";ctx.lineWidth=Math.max(2,canvas.width/450);
- const c=Math.min(pw,ph)*.25;
+
+ const line=canvas.height*COUNT_LINE;
+ ctx.strokeStyle="#d8ff72";
+ ctx.lineWidth=Math.max(2,canvas.width/700);
+ ctx.setLineDash([12,8]);
  ctx.beginPath();
- ctx.moveTo(px,py+c);ctx.lineTo(px,py);ctx.lineTo(px+c,py);
- ctx.moveTo(px+pw-c,py);ctx.lineTo(px+pw,py);ctx.lineTo(px+pw,py+c);
- ctx.moveTo(px+pw,py+ph-c);ctx.lineTo(px+pw,py+ph);ctx.lineTo(px+pw-c,py+ph);
- ctx.moveTo(px+c,py+ph);ctx.lineTo(px,py+ph);ctx.lineTo(px,py+ph-c);
+ ctx.moveTo(0,line);
+ ctx.lineTo(canvas.width,line);
  ctx.stroke();
- const label="ID #"+t.id+" / "+t.class.toUpperCase();
+ ctx.setLineDash([]);
+
+ ctx.fillStyle="#d8ff72";
  ctx.font="bold 12px Arial";
- const width=ctx.measureText(label).width+12;
- ctx.fillStyle="#07140a";ctx.fillRect(px,py-23,width,20);
- ctx.fillStyle="#65ff91";ctx.fillText(label,px+6,py-9);
+ ctx.fillText("YAXI COUNTING LINE",10,line-9);
+
+ const now=performance.now();
+
+ tracks.forEach(t=>{
+  const age=(now-t.seen)/1000;
+  if(age>2.5)return;
+
+  const [x,y,w,h]=t.box;
+  const px=x+t.vx*Math.min(age,.25);
+  const py=y+t.vy*Math.min(age,.25);
+
+  ctx.strokeStyle=t.counted?"#d8ff72":"#65ff91";
+  ctx.lineWidth=Math.max(2,canvas.width/450);
+
+  const c=Math.min(w,h)*.25;
+  ctx.beginPath();
+  ctx.moveTo(px,py+c);ctx.lineTo(px,py);ctx.lineTo(px+c,py);
+  ctx.moveTo(px+w-c,py);ctx.lineTo(px+w,py);ctx.lineTo(px+w,py+c);
+  ctx.moveTo(px+w,py+h-c);ctx.lineTo(px+w,py+h);ctx.lineTo(px+w-c,py+h);
+  ctx.moveTo(px+c,py+h);ctx.lineTo(px,py+h);ctx.lineTo(px,py+h-c);
+  ctx.stroke();
+
+  const label="ID #"+t.id+" / "+t.class.toUpperCase();
+  ctx.font="bold 12px Arial";
+  const width=ctx.measureText(label).width+12;
+  ctx.fillStyle="#07140a";
+  ctx.fillRect(px,py-23,width,20);
+  ctx.fillStyle=t.counted?"#d8ff72":"#65ff91";
+  ctx.fillText(label,px+6,py-9);
  });
 }
+
 function metrics(){
  const now=performance.now();
  const active=tracks.filter(t=>now-t.seen<500);
+
  $("total").textContent=String(total).padStart(2,"0");
  $("active").textContent=String(active.length).padStart(2,"0");
  $("up").textContent=String(up).padStart(2,"0");
  $("down").textContent=String(down).padStart(2,"0");
+
  $("cars").textContent=String(counts.car).padStart(2,"0");
  $("motos").textContent=String(counts.motorcycle).padStart(2,"0");
  $("trucks").textContent=String(counts.truck).padStart(2,"0");
  $("buses").textContent=String(counts.bus).padStart(2,"0");
- $("tracks").innerHTML=active.length?active.map(t=>"<div>ID #"+t.id+" / "+t.class.toUpperCase()+" / "+Math.round(t.score*100)+"%</div>").join(""):"NO ACTIVE TRACKS";
- $("events").innerHTML=events.length?events.map(e=>"<div>"+e.time+" / #"+e.id+" / "+e.type+" / "+e.dir+"</div>").join(""):"NO EVENTS";
+ $("bicycles").textContent=String(counts.bicycle).padStart(2,"0");
+
+ $("tracks").innerHTML=active.length?
+  active.map(t=>"<div>ID #"+t.id+" / "+t.class.toUpperCase()+" / "+Math.round(t.score*100)+"%</div>").join("")
+  :"NO ACTIVE TRACKS";
+
+ $("events").innerHTML=events.length?
+  events.map(e=>"<div>"+e.time+" / #"+e.id+" / "+e.type+" / "+e.dir+"</div>").join("")
+  :"NO EVENTS";
 }
+
 async function loop(){
  if(!running||busy)return;
- if(!model||video.readyState<2){frame=requestAnimationFrame(loop);return}
+
+ if(!model||video.readyState<2){
+  frame=requestAnimationFrame(loop);
+  return;
+ }
+
  busy=true;
+
  try{
- resize();
- const detections=await model.detect(video,20,.35);
- update(detections);draw();metrics();
- }catch(e){log("DETECTION ERROR: "+e.message)}
- finally{busy=false;if(running)frame=requestAnimationFrame(loop)}
+  resize();
+
+  const detections=await model.detect(video,20,.35);
+  update(detections);
+  draw();
+  metrics();
+
+  fpsFrames++;
+  const now=performance.now();
+  if(now-fpsStart>=1000){
+   fpsValue=Math.round(fpsFrames*1000/(now-fpsStart));
+   $("fps").textContent=String(fpsValue).padStart(2,"0");
+   fpsFrames=0;
+   fpsStart=now;
+  }
+
+ }catch(e){
+  log("DETECTION ERROR: "+e.message);
+ }finally{
+  busy=false;
+  if(running)frame=requestAnimationFrame(loop);
+ }
 }
+
 function start(){
- if(!model){log("AI MODEL NOT READY");return}
- if(!video.src&&!video.srcObject){log("NO VIDEO SOURCE");return}
- running=true;$("feed").textContent="LIVE ANALYSIS";
- $("badge").textContent="● TRACKING ACTIVE";$("det").textContent="ACTIVE";
- cancelAnimationFrame(frame);loop();log("ANALYSIS STARTED");
+ if(!model){
+  log("AI MODEL NOT READY");
+  return;
+ }
+ if(!video.src&&!video.srcObject){
+  log("NO VIDEO SOURCE");
+  return;
+ }
+
+ running=true;
+ $("feed").textContent="LIVE ANALYSIS";
+ $("badge").textContent="● TRACKING ACTIVE";
+ $("det").textContent="ACTIVE";
+
+ cancelAnimationFrame(frame);
+ loop();
+ log("ANALYSIS STARTED");
 }
+
 function resetCounts(){
- tracks=[];nextID=1;total=0;up=0;down=0;
- counts={car:0,motorcycle:0,truck:0,bus:0,bicycle:0};events=[];metrics();
+ tracks=[];
+ nextID=1;
+ total=0;
+ up=0;
+ down=0;
+ counts={car:0,motorcycle:0,truck:0,bus:0,bicycle:0};
+ events=[];
+ fpsFrames=0;
+ fpsStart=performance.now();
+ metrics();
+ $("fps").textContent="00";
 }
+
 $("upload").onchange=e=>{
- const file=e.target.files[0];if(!file)return;
- running=false;cancelAnimationFrame(frame);
- if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+ const file=e.target.files[0];
+ if(!file)return;
+
+ running=false;
+ cancelAnimationFrame(frame);
+
+ if(stream){
+  stream.getTracks().forEach(t=>t.stop());
+  stream=null;
+ }
+
  if(fileURL)URL.revokeObjectURL(fileURL);
+
  fileURL=URL.createObjectURL(file);
- video.srcObject=null;video.src=fileURL;video.controls=true;video.load();
- resetCounts();$("placeholder").style.display="none";
- $("feed").textContent="VIDEO READY";log("VIDEO LOADED: "+file.name);
- video.onloadedmetadata=()=>{resize();log("VIDEO READY / "+video.videoWidth+"x"+video.videoHeight)};
+ video.srcObject=null;
+ video.src=fileURL;
+ video.controls=true;
+ video.load();
+
+ resetCounts();
+ $("placeholder").style.display="none";
+ $("feed").textContent="VIDEO READY";
+ log("VIDEO LOADED: "+file.name);
+
+ video.onloadedmetadata=()=>{
+  resize();
+  log("VIDEO READY / "+video.videoWidth+"x"+video.videoHeight);
+ };
 };
+
 $("play").onclick=async()=>{
- if(!model){log("AI STILL LOADING OR MODEL ERROR");return}
- try{await video.play();start()}catch(e){log("PLAY ERROR: "+e.message)}
+ if(!model){
+  log("AI STILL LOADING OR MODEL ERROR");
+  return;
+ }
+ try{
+  await video.play();
+  start();
+ }catch(e){
+  log("PLAY ERROR: "+e.message);
+ }
 };
+
 $("pause").onclick=()=>{
- video.pause();running=false;cancelAnimationFrame(frame);
- $("det").textContent="PAUSED";$("badge").textContent="● PAUSED";log("PAUSED");
+ video.pause();
+ running=false;
+ cancelAnimationFrame(frame);
+ $("det").textContent="PAUSED";
+ $("badge").textContent="● PAUSED";
+ log("PAUSED");
 };
+
 $("reset").onclick=()=>{
- running=false;cancelAnimationFrame(frame);video.pause();
+ running=false;
+ cancelAnimationFrame(frame);
+ video.pause();
+
  if(video.src)video.currentTime=0;
- resetCounts();ctx.clearRect(0,0,canvas.width,canvas.height);
- $("feed").textContent="STANDBY";$("badge").textContent="● STANDBY";
- $("det").textContent="STANDBY";log("RESET COMPLETED");
+
+ resetCounts();
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ $("feed").textContent="STANDBY";
+ $("badge").textContent="● STANDBY";
+ $("det").textContent="STANDBY";
+ log("RESET COMPLETED");
 };
+
 $("camera").onclick=async()=>{
  try{
- running=false;
- if(stream)stream.getTracks().forEach(t=>t.stop());
- if(fileURL){URL.revokeObjectURL(fileURL);fileURL=null}
- if(!navigator.mediaDevices?.getUserMedia)throw Error("Camera needs HTTPS");
- stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});
- video.pause();video.removeAttribute("src");video.srcObject=stream;video.controls=false;
- await video.play();resetCounts();$("placeholder").style.display="none";
- resize();$("feed").textContent="LIVE CAMERA";start();log("CAMERA CONNECTED");
- }catch(e){log("CAMERA ERROR: "+e.message)}
+  running=false;
+
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(fileURL){URL.revokeObjectURL(fileURL);fileURL=null}
+
+  if(!navigator.mediaDevices?.getUserMedia){
+   throw Error("Camera needs HTTPS");
+  }
+
+  stream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:"environment"},
+   audio:false
+  });
+
+  video.pause();
+  video.removeAttribute("src");
+  video.srcObject=stream;
+  video.controls=false;
+
+  await video.play();
+  resetCounts();
+  $("placeholder").style.display="none";
+  resize();
+
+  $("feed").textContent="LIVE CAMERA";
+  start();
+  log("CAMERA CONNECTED");
+
+ }catch(e){
+  log("CAMERA ERROR: "+e.message);
+ }
 };
-video.onended=()=>{running=false;cancelAnimationFrame(frame);$("feed").textContent="COMPLETED";$("det").textContent="STANDBY";log("VIDEO FINISHED")};
+
+video.onended=()=>{
+ running=false;
+ cancelAnimationFrame(frame);
+ $("feed").textContent="COMPLETED";
+ $("det").textContent="STANDBY";
+ log("VIDEO FINISHED");
+};
+
 window.addEventListener("resize",resize);
+
 init();
 </script>
 </body>
