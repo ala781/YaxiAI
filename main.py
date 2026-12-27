@@ -21,7 +21,7 @@ SCANNER_FILE = BASE_DIR / "scanner.html"
 TRAFFIC_FILE = BASE_DIR / "traffic.html"
 
 APP_NAME = "YAXI.AI BLACKSITE"
-VERSION = "2.0.0"
+VERSION = "3.0.0"
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("YAXI")
