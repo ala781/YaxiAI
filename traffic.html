@@ -1,1 +1,236 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080b09">
+<title>YAXI TRAFFIC AI</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#080b09;
+--panel:#101612;
+--line:#243329;
+--green:#39ff88;
+--muted:#829187;
+--white:#eef8f0;
+}
+body{
+background:var(--bg);
+color:var(--white);
+font-family:Arial,sans-serif;
+min-height:100vh;
+}
+header{
+height:70px;padding:0 22px;
+display:flex;align-items:center;
+justify-content:space-between;
+border-bottom:1px solid var(--line);
+background:#0c110e;
+}
+.logo{font-size:21px;font-weight:900;letter-spacing:2px}
+.logo span{color:var(--green)}
+.status{color:var(--green);font-size:11px}
+main{padding:22px;max-width:1400px;margin:auto}
+.heading{margin-bottom:22px}
+.heading h1{font-size:25px}
+.heading p{color:var(--muted);font-size:12px;margin-top:7px}
+.stats{
+display:grid;grid-template-columns:repeat(4,1fr);
+gap:12px;margin-bottom:18px;
+}
+.card,.panel{
+background:var(--panel);
+border:1px solid var(--line);
+border-radius:12px;padding:17px;
+}
+.card small{color:var(--muted);font-size:11px}
+.card strong{
+display:block;font-size:27px;
+margin-top:10px;color:var(--green)
+}
+.layout{
+display:grid;grid-template-columns:1.7fr 1fr;
+gap:15px;
+}
+.panel-title{
+display:flex;justify-content:space-between;
+align-items:center;margin-bottom:15px;
+font-size:13px;font-weight:bold;
+}
+.video{
+position:relative;width:100%;
+aspect-ratio:16/9;
+background:#050806;
+border:1px solid #263b2d;
+border-radius:8px;overflow:hidden;
+display:flex;align-items:center;
+justify-content:center;
+}
+.video video{
+width:100%;height:100%;object-fit:contain;
+display:none;
+}
+.placeholder{text-align:center;color:var(--muted)}
+.placeholder .symbol{font-size:40px;color:var(--green)}
+.placeholder p{font-size:12px;margin-top:10px}
+#overlay{
+position:absolute;inset:0;
+width:100%;height:100%;
+pointer-events:none;
+}
+.controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+button,.upload{
+border:1px solid #31553d;
+background:#14251a;color:var(--green);
+padding:10px 14px;border-radius:7px;
+font-size:11px;cursor:pointer;
+}
+button:hover,.upload:hover{background:#203e2b}
+.upload input{display:none}
+.vehicle{
+padding:13px;border:1px solid var(--line);
+border-radius:8px;margin-top:10px;
+cursor:pointer;background:#0c120e;
+}
+.vehicle:hover{border-color:var(--green)}
+.vehicle strong{color:var(--green);font-size:13px}
+.vehicle small{display:block;color:var(--muted);margin-top:6px}
+.detail{
+margin-top:15px;padding:15px;
+background:#0b110d;border:1px solid var(--line);
+border-radius:9px;min-height:110px;
+}
+.detail h3{font-size:13px;color:var(--green);margin-bottom:12px}
+.detail p{font-size:12px;color:var(--muted);margin:8px 0}
+#message{font-size:11px;color:var(--muted);margin-top:12px}
+@media(max-width:750px){
+main{padding:14px}
+.stats{grid-template-columns:repeat(2,1fr)}
+.layout{grid-template-columns:1fr}
+header{padding:0 14px}
+}
+</style>
+</head>
+
+<body>
+<header>
+<div class="logo">YAXI<span>.AI</span></div>
+<div class="status">● TRAFFIC INTELLIGENCE</div>
+</header>
+
+<main>
+<div class="heading">
+<h1>Traffic Intelligence</h1>
+<p>Vehicle monitoring and traffic analytics dashboard</p>
+</div>
+
+<section class="stats">
+<div class="card"><small>VEHICLES DETECTED</small><strong id="count">0</strong></div>
+<div class="card"><small>AVERAGE SPEED</small><strong id="speed">--</strong></div>
+<div class="card"><small>VEHICLE TYPES</small><strong id="types">0</strong></div>
+<div class="card"><small>SYSTEM STATUS</small><strong style="font-size:17px">READY</strong></div>
+</section>
+
+<div class="layout">
+<section class="panel">
+<div class="panel-title">
+<span>LIVE CAMERA FEED</span>
+<span class="status">● CAMERA INPUT</span>
+</div>
+
+<div class="video" id="videoBox">
+<video id="video" playsinline controls></video>
+<canvas id="overlay"></canvas>
+<div class="placeholder" id="placeholder">
+<div class="symbol">◉</div>
+<p>UPLOAD A TRAFFIC VIDEO TO BEGIN</p>
+</div>
+</div>
+
+<div class="controls">
+<label class="upload">
+UPLOAD VIDEO
+<input type="file" id="file" accept="video/*">
+</label>
+<button onclick="toggleVideo()">PLAY / PAUSE</button>
+<button onclick="resetVideo()">RESET</button>
+</div>
+<p id="message">Waiting for video input. AI detection engine is not connected yet.</p>
+</section>
+
+<section class="panel">
+<div class="panel-title">
+<span>DETECTED VEHICLES</span>
+<span class="status">VEHICLE LOG</span>
+</div>
+<div id="vehicleList">
+<p style="color:var(--muted);font-size:12px">
+No vehicles detected yet.
+</p>
+</div>
+
+<div class="detail" id="detail">
+<h3>VEHICLE PROFILE</h3>
+<p>Select a detected vehicle to view its information.</p>
+</div>
+</section>
+</div>
+</main>
+
+<script>
+const video=document.getElementById("video");
+const file=document.getElementById("file");
+const placeholder=document.getElementById("placeholder");
+const message=document.getElementById("message");
+const canvas=document.getElementById("overlay");
+
+file.addEventListener("change",()=>{
+const f=file.files[0];
+if(!f)return;
+video.src=URL.createObjectURL(f);
+video.style.display="block";
+placeholder.style.display="none";
+video.play();
+message.textContent="Video loaded. AI detection engine is not connected yet.";
+});
+
+function toggleVideo(){
+if(!video.src)return;
+if(video.paused)video.play();
+else video.pause();
+}
+function resetVideo(){
+video.pause();
+video.currentTime=0;
+}
+function selectVehicle(id){
+document.getElementById("detail").innerHTML=`
+<h3>VEHICLE PROFILE — ${id}</h3>
+<p>Plate number: Not detected</p>
+<p>Vehicle type: Awaiting AI detection</p>
+<p>Speed: Not available</p>
+<p>History: No records</p>`;
+}
+function addDemoVehicle(){
+const id="YAXI-001";
+document.getElementById("count").textContent="1";
+document.getElementById("types").textContent="1";
+document.getElementById("vehicleList").innerHTML=`
+<div class="vehicle" onclick="selectVehicle('${id}')">
+<strong>${id}</strong>
+<small>Awaiting real vehicle recognition</small>
+</div>`;
+}
+function resizeCanvas(){
+canvas.width=video.clientWidth;
+canvas.height=video.clientHeight;
+}
+window.addEventListener("resize",resizeCanvas);
+video.addEventListener("loadedmetadata",resizeCanvas);
+</script>
+</body>
+</html>
+
