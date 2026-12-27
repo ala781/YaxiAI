@@ -5,168 +5,138 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#070b08">
-<title>YAXI.AI | TRAFFIC INTELLIGENCE</title>
-
+<title>YAXI.AI | FAST TRAFFIC AI</title>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
-
 <style>
-:root{--bg:#070b08;--panel:#0c130e;--line:#24432c;--green:#65ff91;--muted:#78947d;--text:#dff5e4}
+:root{--g:#65ff91;--bg:#070b08;--panel:#0c130e;--line:#24432c}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
-header{height:65px;background:#09110b;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 17px}
-.brand{font-size:21px;font-weight:900;letter-spacing:2px;color:var(--green)}
-.brand small{display:block;font-size:8px;color:var(--muted);letter-spacing:3px;margin-top:4px}
-.online{font-size:9px;color:var(--green)}
-main{max-width:1400px;margin:auto;padding:17px}
-.hero{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:17px}
-.eyebrow{font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:7px}
-h1{font-size:22px}h1 span{color:var(--green)}
-.clock{font-family:monospace;color:var(--green);font-size:13px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:7px;overflow:hidden;margin-bottom:13px}
-.head{padding:13px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;font-size:10px;font-weight:bold;letter-spacing:1px}
-.head span:last-child{color:var(--muted);font-size:9px}
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:13px}
-.metric{background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:7px}
-.metric small{display:block;font-size:8px;color:var(--muted);letter-spacing:1px;margin-bottom:9px}
-.metric strong{font-family:monospace;font-size:27px;color:var(--green)}
-.metric em{display:block;font-size:8px;color:var(--muted);font-style:normal;margin-top:5px}
-.layout{display:grid;grid-template-columns:1fr 290px;gap:13px}
+body{background:var(--bg);color:#e1f5e5;font-family:Arial,sans-serif}
+header{padding:17px;background:#09110b;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:23px;font-weight:900;letter-spacing:2px;color:var(--g)}
+.logo small{display:block;font-size:8px;letter-spacing:3px;color:#78947d;margin-top:4px}
+.status{font-size:9px;color:var(--g)}
+main{max-width:1400px;margin:auto;padding:15px}
+.hero{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+.eyebrow{font-size:9px;color:#78947d;letter-spacing:2px;margin-bottom:7px}
+h1{font-size:21px}h1 span{color:var(--g)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:7px;margin-bottom:13px;overflow:hidden}
+.heading{padding:13px;border-bottom:1px solid var(--line);font-size:10px;letter-spacing:1px;display:flex;justify-content:space-between}
+.heading span:last-child{color:#78947d}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:13px}
+.metric{background:var(--panel);border:1px solid var(--line);padding:13px;border-radius:6px}
+.metric small{display:block;color:#78947d;font-size:8px;margin-bottom:9px}
+.metric strong{font-size:26px;color:var(--g);font-family:monospace}
 .stage{position:relative;background:#020503;min-height:220px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 video{width:100%;height:auto;max-height:65vh;display:block}
 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.placeholder{text-align:center;color:#58725d;font-size:10px;line-height:2;padding:30px}
-.placeholder b{display:block;font-size:34px;color:#2b5234}
-.badge{position:absolute;top:10px;left:10px;background:#102017;border:1px solid #345a3c;padding:6px 9px;color:var(--green);font-size:9px;z-index:2}
+.placeholder{text-align:center;color:#78947d;font-size:10px;line-height:2;padding:35px}
+.placeholder b{display:block;font-size:35px;color:#315c3b}
+.badge{position:absolute;top:10px;left:10px;background:#102017;border:1px solid #396347;color:var(--g);padding:7px;font-size:9px;z-index:2}
 .controls{padding:12px;display:flex;gap:7px;flex-wrap:wrap}
-button,.upload{background:#14251a;border:1px solid #396347;color:var(--green);padding:11px 12px;border-radius:4px;font-size:9px;font-weight:bold;cursor:pointer}
-.primary{background:var(--green);color:#07110a}
+button,.upload{padding:11px 13px;background:#14251a;border:1px solid #396347;color:var(--g);font-size:9px;font-weight:bold;border-radius:4px;cursor:pointer}
+.primary{background:var(--g);color:#07110a}
 input[type=file]{display:none}
+.layout{display:grid;grid-template-columns:1fr 280px;gap:13px}
 .side{padding:13px}
-.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #1d3322;font-size:10px}
-.row b{color:var(--green);font-size:9px}
-.list{padding:12px;font-size:10px;line-height:2;max-height:200px;overflow:auto;color:#a9d8b2}
-.log{padding:12px;font:9px monospace;line-height:2;color:#8cb495;max-height:150px;overflow:auto}
+.row{padding:10px 0;border-bottom:1px solid #1d3322;display:flex;justify-content:space-between;font-size:10px}
+.row b{color:var(--g)}
+.log,.events,.tracks{padding:12px;font:10px monospace;line-height:2;color:#a9d8b2;max-height:180px;overflow:auto}
 .footer{text-align:center;padding:20px;color:#48644d;font-size:8px;letter-spacing:2px}
-@media(max-width:800px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:430px){main{padding:10px}.metric strong{font-size:23px}}
+@media(max-width:800px){.layout{grid-template-columns:1fr}}
+@media(max-width:430px){main{padding:9px}.metrics{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
-
 <body>
 <header>
- <div class="brand">YAXI.AI<small>BLACKSITE INTELLIGENCE</small></div>
- <div class="online" id="system">● SYSTEM STARTING</div>
+<div class="logo">YAXI.AI<small>BLACKSITE INTELLIGENCE</small></div>
+<div class="status" id="system">● STARTING</div>
 </header>
 
 <main>
- <div class="hero">
-  <div>
-   <div class="eyebrow">COMMAND CENTER / MODULE 08</div>
-   <h1>SMART <span>TRAFFIC COUNTER</span></h1>
-  </div>
-  <div class="clock" id="clock">00:00:00</div>
- </div>
+<div class="hero">
+<div><div class="eyebrow">COMMAND CENTER / MODULE 08</div><h1>FAST <span>TRAFFIC AI</span></h1></div>
+<div id="clock" style="color:var(--g);font:12px monospace"></div>
+</div>
 
- <section class="metrics">
-  <div class="metric"><small>TOTAL CROSSED</small><strong id="total">00</strong><em>Estimated crossings</em></div>
-  <div class="metric"><small>ACTIVE VEHICLES</small><strong id="active">00</strong><em>Currently detected</em></div>
-  <div class="metric"><small>UPWARD</small><strong id="inbound">00</strong><em>Moving upward</em></div>
-  <div class="metric"><small>DOWNWARD</small><strong id="outbound">00</strong><em>Moving downward</em></div>
- </section>
+<div class="metrics">
+<div class="metric"><small>TOTAL CROSSED</small><strong id="total">00</strong></div>
+<div class="metric"><small>ACTIVE VEHICLES</small><strong id="active">00</strong></div>
+<div class="metric"><small>UPWARD</small><strong id="up">00</strong></div>
+<div class="metric"><small>DOWNWARD</small><strong id="down">00</strong></div>
+</div>
+<div class="metrics">
+<div class="metric"><small>CARS</small><strong id="cars">00</strong></div>
+<div class="metric"><small>MOTORCYCLES</small><strong id="motos">00</strong></div>
+<div class="metric"><small>TRUCKS</small><strong id="trucks">00</strong></div>
+<div class="metric"><small>BUSES</small><strong id="buses">00</strong></div>
+</div>
 
- <section class="metrics">
-  <div class="metric"><small>CARS</small><strong id="cars">00</strong></div>
-  <div class="metric"><small>MOTORCYCLES</small><strong id="moto">00</strong></div>
-  <div class="metric"><small>TRUCKS</small><strong id="trucks">00</strong></div>
-  <div class="metric"><small>BUSES</small><strong id="buses">00</strong></div>
- </section>
+<div class="layout">
+<div>
+<section class="panel">
+<div class="heading"><span>01 / LIVE SURVEILLANCE</span><span id="feed">STANDBY</span></div>
+<div class="stage">
+<div class="placeholder" id="placeholder"><b>◉</b>AWAITING VIDEO SOURCE<br>UPLOAD VIDEO OR CONNECT CAMERA</div>
+<video id="video" playsinline muted></video>
+<canvas id="canvas"></canvas>
+<div class="badge" id="badge">● STANDBY</div>
+</div>
+<div class="controls">
+<label class="upload primary" for="upload">UPLOAD VIDEO</label>
+<input type="file" id="upload" accept="video/*">
+<button id="camera">LIVE CAMERA</button>
+<button id="play">▶ PLAY</button>
+<button id="pause">Ⅱ PAUSE</button>
+<button id="reset">↻ RESET</button>
+</div>
+</section>
 
- <div class="layout">
-  <div>
-   <section class="panel">
-    <div class="head"><span>01 / LIVE SURVEILLANCE</span><span id="feed">STANDBY</span></div>
-    <div class="stage">
-     <div class="placeholder" id="placeholder"><b>◉</b>AWAITING VIDEO SOURCE<br>UPLOAD VIDEO OR CONNECT CAMERA</div>
-     <video id="video" playsinline muted></video>
-     <canvas id="canvas"></canvas>
-     <div class="badge" id="badge">● STANDBY</div>
-    </div>
-    <div class="controls">
-     <label class="upload primary" for="upload">UPLOAD VIDEO</label>
-     <input id="upload" type="file" accept="video/*">
-     <button id="camera">LIVE CAMERA</button>
-     <button id="play">▶ PLAY</button>
-     <button id="pause">Ⅱ PAUSE</button>
-     <button id="reset">↻ RESET</button>
-    </div>
-   </section>
+<section class="panel">
+<div class="heading"><span>02 / CROSSING EVENTS</span><span>LIVE</span></div>
+<div class="events" id="events">NO EVENTS</div>
+</section>
+<section class="panel">
+<div class="heading"><span>03 / SYSTEM LOG</span><span>DIAGNOSTICS</span></div>
+<div class="log" id="log">SYSTEM INITIALIZING...</div>
+</section>
+</div>
 
-   <section class="panel">
-    <div class="head"><span>02 / VEHICLE CROSSING EVENTS</span><span>COUNTING LINE</span></div>
-    <div class="list" id="events">NO CROSSING EVENTS</div>
-   </section>
-
-   <section class="panel">
-    <div class="head"><span>03 / SYSTEM LOG</span><span>EVENTS</span></div>
-    <div class="log" id="log">SYSTEM INITIALIZING...</div>
-   </section>
-  </div>
-
-  <aside>
-   <section class="panel">
-    <div class="head"><span>AI ENGINE</span><span>STATUS</span></div>
-    <div class="side">
-     <div class="row"><span>TensorFlow</span><b id="tf">LOADING</b></div>
-     <div class="row"><span>COCO-SSD</span><b id="model">LOADING</b></div>
-     <div class="row"><span>Detection</span><b id="det">STANDBY</b></div>
-     <div class="row"><span>Vehicle Tracker</span><b>READY</b></div>
-     <div class="row"><span>Line Counter</span><b>READY</b></div>
-    </div>
-   </section>
-
-   <section class="panel">
-    <div class="head"><span>COUNTING SETTINGS</span></div>
-    <div class="side">
-     <div class="row"><span>Line position</span><b>50%</b></div>
-     <div class="row"><span>Confidence</span><b>35%</b></div>
-     <div class="row"><span>Track memory</span><b>2.2 SEC</b></div>
-     <div class="row"><span>Duplicate filter</span><b>TRACK ID</b></div>
-    </div>
-   </section>
-
-   <section class="panel">
-    <div class="head"><span>TRACKED VEHICLES</span></div>
-    <div class="list" id="tracks">NO ACTIVE TRACKS</div>
-   </section>
-  </aside>
- </div>
-
- <div class="footer">YAXI.AI BLACKSITE / SMART TRAFFIC INTELLIGENCE / v8.0</div>
+<aside>
+<section class="panel">
+<div class="heading"><span>AI ENGINE</span><span>STATUS</span></div>
+<div class="side">
+<div class="row"><span>TensorFlow</span><b id="tf">WAIT</b></div>
+<div class="row"><span>COCO-SSD</span><b id="model">WAIT</b></div>
+<div class="row"><span>Detection</span><b id="det">WAIT</b></div>
+<div class="row"><span>Tracker</span><b>READY</b></div>
+<div class="row"><span>Counting</span><b>READY</b></div>
+</div>
+</section>
+<section class="panel">
+<div class="heading"><span>TRACKED VEHICLES</span></div>
+<div class="tracks" id="tracks">NO ACTIVE TRACKS</div>
+</section>
+<section class="panel">
+<div class="heading"><span>PERFORMANCE</span></div>
+<div class="side">
+<div class="row"><span>Detection interval</span><b>80 MS</b></div>
+<div class="row"><span>Confidence</span><b>35%</b></div>
+<div class="row"><span>Box response</span><b>FAST</b></div>
+</div>
+</section>
+</aside>
+</div>
+<div class="footer">YAXI.AI BLACKSITE / FAST VEHICLE TRACKING / V9.0</div>
 </main>
 
 <script>
 "use strict";
-
 const $=id=>document.getElementById(id);
-const video=$("video");
-const canvas=$("canvas");
-const ctx=canvas.getContext("2d");
-
-const vehicleTypes=["car","motorcycle","truck","bus","bicycle"];
-
-let model=null;
-let tracks=[];
-let nextID=1;
-let running=false;
-let busy=false;
-let frame=null;
-let stream=null;
-let url=null;
-let lastRun=0;
-
-let totals={car:0,motorcycle:0,truck:0,bus:0,bicycle:0};
-let inbound=0,outbound=0,total=0;
+const video=$("video"),canvas=$("canvas"),ctx=canvas.getContext("2d");
+let model=null,running=false,busy=false,frame=0,stream=null,fileURL=null;
+let tracks=[],nextID=1,total=0,up=0,down=0;
+let counts={car:0,motorcycle:0,truck:0,bus:0,bicycle:0};
 let events=[];
 
 function log(s){
@@ -175,410 +145,203 @@ function log(s){
  $("log").prepend(d);
  while($("log").children.length>30)$("log").lastChild.remove();
 }
-
-function status(s){
- $("system").textContent="● "+s;
-}
-
-function updateClock(){
- $("clock").textContent=new Date().toLocaleTimeString();
-}
-setInterval(updateClock,1000);
-updateClock();
+function status(s){$("system").textContent="● "+s}
+function clock(){$("clock").textContent=new Date().toLocaleTimeString()}
+setInterval(clock,1000);clock();
 
 async function init(){
  try{
-  status("AI ENGINE LOADING");
-
-  if(!window.tf){
-   throw new Error("TensorFlow.js failed to load. Check internet connection.");
-  }
-
-  $("tf").textContent="INITIALIZING";
-  await tf.ready();
-  $("tf").textContent="READY";
-  log("TENSORFLOW READY");
-
-  if(!window.cocoSsd){
-   throw new Error("COCO-SSD library failed to load.");
-  }
-
-  $("model").textContent="DOWNLOADING";
-  log("DOWNLOADING COCO-SSD MODEL");
-
-  model=await cocoSsd.load({base:"lite_mobilenet_v2"});
-
-  $("model").textContent="READY";
-  $("det").textContent="ONLINE";
-  status("AI ENGINE READY");
-  log("AI ENGINE READY / COCO-SSD");
-
+ status("AI LOADING");
+ if(!window.tf)throw Error("TensorFlow library unavailable");
+ await tf.ready();
+ $("tf").textContent="READY";
+ log("TENSORFLOW READY");
+ if(!window.cocoSsd)throw Error("COCO-SSD library unavailable");
+ $("model").textContent="DOWNLOADING";
+ log("LOADING AI MODEL");
+ model=await cocoSsd.load({base:"lite_mobilenet_v2"});
+ $("model").textContent="READY";
+ $("det").textContent="ONLINE";
+ status("AI ENGINE READY");
+ log("COCO-SSD READY");
  }catch(e){
-  model=null;
-  $("tf").textContent=window.tf?"ERROR":"FAILED";
-  $("model").textContent="ERROR";
-  $("det").textContent="OFFLINE";
-  status("AI ENGINE ERROR");
-  log("INITIALIZATION ERROR: "+e.message);
-  console.error(e);
+ $("tf").textContent=window.tf?"ERROR":"FAILED";
+ $("model").textContent="ERROR";
+ status("AI ERROR");
+ log("MODEL ERROR: "+e.message);
  }
 }
 
-function resize(){
- if(video.videoWidth){
-  canvas.width=video.videoWidth;
-  canvas.height=video.videoHeight;
- }
-}
-
-function center(b){
- return{x:b[0]+b[2]/2,y:b[1]+b[3]/2};
-}
-
-function overlap(a,b){
- let x=Math.max(0,Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]));
- let y=Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]));
- let inter=x*y;
+const classes=["car","motorcycle","truck","bus","bicycle"];
+function center(b){return{x:b[0]+b[2]/2,y:b[1]+b[3]/2}}
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function iou(a,b){
+ const x=Math.max(0,Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]));
+ const y=Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]));
+ const inter=x*y;
  return inter/(a[2]*a[3]+b[2]*b[3]-inter||1);
 }
-
-function predict(t,now){
- let dt=Math.min((now-t.seen)/1000,1.3);
- return[t.box[0]+t.vx*dt,t.box[1]+t.vy*dt,t.box[2],t.box[3]];
+function resize(){
+ if(video.videoWidth){
+ canvas.width=video.videoWidth;
+ canvas.height=video.videoHeight;
+ }
 }
-
-function countCrossing(t,oldY,newY){
+function crossing(t,oldY,newY){
  const line=canvas.height*.5;
  if(t.counted)return;
-
  if((oldY<line&&newY>=line)||(oldY>line&&newY<=line)){
-  t.counted=true;
-  total++;
-  totals[t.class]=(totals[t.class]||0)+1;
-
-  if(newY<oldY)outbound++;
-  else inbound++;
-
-  const item={
-   id:t.id,
-   class:t.class.toUpperCase(),
-   direction:newY<oldY?"UPWARD":"DOWNWARD",
-   time:new Date().toLocaleTimeString()
-  };
-
-  events.unshift(item);
-  events=events.slice(0,20);
-  log("COUNTED ID #"+t.id+" / "+item.class);
+ t.counted=true;total++;counts[t.class]=(counts[t.class]||0)+1;
+ if(newY<oldY)up++;else down++;
+ const e={id:t.id,type:t.class.toUpperCase(),dir:newY<oldY?"UP":"DOWN",time:new Date().toLocaleTimeString()};
+ events.unshift(e);events=events.slice(0,20);
+ log("CROSSING / ID "+t.id+" / "+e.type);
  }
 }
-
-function update(detections){
- const now=Date.now();
- const candidates=[];
- const unmatched=new Set(tracks.map((t,i)=>i));
- const used=new Set();
-
- detections.forEach((d,di)=>{
-  if(!vehicleTypes.includes(d.class))return;
-
-  tracks.forEach((t,ti)=>{
-   if(t.class!==d.class)return;
-
-   let p=predict(t,now);
-   let a=center(p);
-   let b=center(d.bbox);
-   let dist=Math.hypot(a.x-b.x,a.y-b.y);
-   let ov=overlap(p,d.bbox);
-   let limit=Math.max(canvas.width,canvas.height)*.20;
-
-   if(dist<limit||ov>.05){
-    candidates.push({di,ti,score:dist/limit-ov});
-   }
-  });
+function update(dets){
+ const now=performance.now();
+ const available=new Set(tracks.map((_,i)=>i));
+ const assigned=new Set();
+ const pairs=[];
+ dets.forEach((d,di)=>{
+ if(!classes.includes(d.class))return;
+ tracks.forEach((t,ti)=>{
+ if(t.class!==d.class)return;
+ const elapsed=Math.min((now-t.seen)/1000,.7);
+ const predicted={x:t.center.x+t.vx*elapsed,y:t.center.y+t.vy*elapsed};
+ const c=center(d.bbox);
+ const dist=distance(predicted,c);
+ const limit=Math.max(canvas.width,canvas.height)*.23;
+ const ov=iou(t.box,d.bbox);
+ if(dist<limit||ov>.08)pairs.push({di,ti,score:dist/limit-ov*.8});
  });
-
- candidates.sort((a,b)=>a.score-b.score);
-
- candidates.forEach(c=>{
-  if(used.has(c.di)||!unmatched.has(c.ti))return;
-
-  let t=tracks[c.ti];
-  let d=detections[c.di];
-  let old=center(t.box);
-  let next=center(d.bbox);
-  let dt=Math.max((now-t.seen)/1000,.03);
-
-  t.vx=t.vx*.55+(next.x-old.x)/dt*.45;
-  t.vy=t.vy*.55+(next.y-old.y)/dt*.45;
-
-  countCrossing(t,old.y,next.y);
-
-  t.box=d.bbox.slice();
-  t.seen=now;
-  t.score=d.score;
-
-  used.add(c.di);
-  unmatched.delete(c.ti);
  });
-
- detections.forEach((d,i)=>{
-  if(!vehicleTypes.includes(d.class)||used.has(i))return;
-
-  tracks.push({
-   id:nextID++,
-   class:d.class,
-   box:d.bbox.slice(),
-   vx:0,vy:0,
-   seen:now,
-   score:d.score,
-   counted:false
-  });
+ pairs.sort((a,b)=>a.score-b.score);
+ pairs.forEach(p=>{
+ if(assigned.has(p.di)||!available.has(p.ti))return;
+ const t=tracks[p.ti],d=dets[p.di];
+ const old=t.center,next=center(d.bbox);
+ const dt=Math.max((now-t.seen)/1000,.025);
+ t.vx=t.vx*.2+(next.x-old.x)/dt*.8;
+ t.vy=t.vy*.2+(next.y-old.y)/dt*.8;
+ crossing(t,old.y,next.y);
+ t.box=d.bbox.slice();t.center=next;t.seen=now;t.score=d.score;
+ assigned.add(p.di);available.delete(p.ti);
  });
-
+ dets.forEach((d,i)=>{
+ if(!classes.includes(d.class)||assigned.has(i))return;
+ const c=center(d.bbox);
+ tracks.push({id:nextID++,class:d.class,box:d.bbox.slice(),center:c,vx:0,vy:0,seen:now,score:d.score,counted:false});
+ });
  tracks=tracks.filter(t=>now-t.seen<2200);
 }
-
 function draw(){
  ctx.clearRect(0,0,canvas.width,canvas.height);
-
  const line=canvas.height*.5;
- ctx.strokeStyle="#d8ff72";
- ctx.lineWidth=2;
- ctx.setLineDash([9,7]);
- ctx.beginPath();
- ctx.moveTo(0,line);
- ctx.lineTo(canvas.width,line);
- ctx.stroke();
- ctx.setLineDash([]);
-
- ctx.fillStyle="#d8ff72";
- ctx.font="bold 12px Arial";
+ ctx.strokeStyle="#d8ff72";ctx.lineWidth=2;ctx.setLineDash([10,8]);
+ ctx.beginPath();ctx.moveTo(0,line);ctx.lineTo(canvas.width,line);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle="#d8ff72";ctx.font="bold 12px Arial";
  ctx.fillText("YAXI COUNTING LINE",10,line-8);
-
+ const now=performance.now();
  tracks.forEach(t=>{
-  if(Date.now()-t.seen>2200)return;
-
-  let [x,y,w,h]=t.box;
-  ctx.strokeStyle="#65ff91";
-  ctx.lineWidth=Math.max(2,canvas.width/450);
-
-  let c=Math.min(w,h)*.22;
-  ctx.beginPath();
-  ctx.moveTo(x,y+c);ctx.lineTo(x,y);ctx.lineTo(x+c,y);
-  ctx.moveTo(x+w-c,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w,y+c);
-  ctx.moveTo(x+w,y+h-c);ctx.lineTo(x+w,y+h);ctx.lineTo(x+w-c,y+h);
-  ctx.moveTo(x+c,y+h);ctx.lineTo(x,y+h);ctx.lineTo(x,y+h-c);
-  ctx.stroke();
-
-  let label="ID #"+t.id+" / "+t.class.toUpperCase();
-  ctx.font="bold 12px Arial";
-  let tw=ctx.measureText(label).width+12;
-  ctx.fillStyle="#07140a";
-  ctx.fillRect(x,y-24,tw,21);
-  ctx.fillStyle="#65ff91";
-  ctx.fillText(label,x+6,y-10);
+ const age=(now-t.seen)/1000;
+ if(age>2.2)return;
+ const [x,y,w,h]=t.box;
+ // Predict a short distance during brief detection gaps.
+ const px=x+t.vx*Math.min(age,.35);
+ const py=y+t.vy*Math.min(age,.35);
+ const pw=w,ph=h;
+ ctx.strokeStyle="#65ff91";ctx.lineWidth=Math.max(2,canvas.width/450);
+ const c=Math.min(pw,ph)*.25;
+ ctx.beginPath();
+ ctx.moveTo(px,py+c);ctx.lineTo(px,py);ctx.lineTo(px+c,py);
+ ctx.moveTo(px+pw-c,py);ctx.lineTo(px+pw,py);ctx.lineTo(px+pw,py+c);
+ ctx.moveTo(px+pw,py+ph-c);ctx.lineTo(px+pw,py+ph);ctx.lineTo(px+pw-c,py+ph);
+ ctx.moveTo(px+c,py+ph);ctx.lineTo(px,py+ph);ctx.lineTo(px,py+ph-c);
+ ctx.stroke();
+ const label="ID #"+t.id+" / "+t.class.toUpperCase();
+ ctx.font="bold 12px Arial";
+ const width=ctx.measureText(label).width+12;
+ ctx.fillStyle="#07140a";ctx.fillRect(px,py-23,width,20);
+ ctx.fillStyle="#65ff91";ctx.fillText(label,px+6,py-9);
  });
 }
-
 function metrics(){
- const now=Date.now();
- const active=tracks.filter(t=>now-t.seen<550);
-
+ const now=performance.now();
+ const active=tracks.filter(t=>now-t.seen<500);
  $("total").textContent=String(total).padStart(2,"0");
  $("active").textContent=String(active.length).padStart(2,"0");
- $("inbound").textContent=String(inbound).padStart(2,"0");
- $("outbound").textContent=String(outbound).padStart(2,"0");
-
- $("cars").textContent=String(totals.car).padStart(2,"0");
- $("moto").textContent=String(totals.motorcycle).padStart(2,"0");
- $("trucks").textContent=String(totals.truck).padStart(2,"0");
- $("buses").textContent=String(totals.bus).padStart(2,"0");
-
- $("tracks").innerHTML=active.length?
-  active.map(t=>"<div>ID #"+t.id+" / "+t.class.toUpperCase()+" / "+Math.round(t.score*100)+"%</div>").join("")
-  :"NO ACTIVE TRACKS";
-
- $("events").innerHTML=events.length?
-  events.map(e=>"<div>"+e.time+" / #"+e.id+" / "+e.class+" / "+e.direction+"</div>").join("")
-  :"NO CROSSING EVENTS";
+ $("up").textContent=String(up).padStart(2,"0");
+ $("down").textContent=String(down).padStart(2,"0");
+ $("cars").textContent=String(counts.car).padStart(2,"0");
+ $("motos").textContent=String(counts.motorcycle).padStart(2,"0");
+ $("trucks").textContent=String(counts.truck).padStart(2,"0");
+ $("buses").textContent=String(counts.bus).padStart(2,"0");
+ $("tracks").innerHTML=active.length?active.map(t=>"<div>ID #"+t.id+" / "+t.class.toUpperCase()+" / "+Math.round(t.score*100)+"%</div>").join(""):"NO ACTIVE TRACKS";
+ $("events").innerHTML=events.length?events.map(e=>"<div>"+e.time+" / #"+e.id+" / "+e.type+" / "+e.dir+"</div>").join(""):"NO EVENTS";
 }
-
 async function loop(){
  if(!running||busy)return;
-
- if(video.readyState<2||!model){
-  frame=requestAnimationFrame(loop);
-  return;
- }
-
- if(Date.now()-lastRun<180){
-  frame=requestAnimationFrame(loop);
-  return;
- }
-
- lastRun=Date.now();
+ if(!model||video.readyState<2){frame=requestAnimationFrame(loop);return}
  busy=true;
-
  try{
-  resize();
-  const predictions=await model.detect(video,20,.35);
-  update(predictions);
-  draw();
-  metrics();
- }catch(e){
-  log("DETECTION ERROR: "+e.message);
- }finally{
-  busy=false;
-  if(running)frame=requestAnimationFrame(loop);
- }
+ resize();
+ const detections=await model.detect(video,20,.35);
+ update(detections);draw();metrics();
+ }catch(e){log("DETECTION ERROR: "+e.message)}
+ finally{busy=false;if(running)frame=requestAnimationFrame(loop)}
 }
-
 function start(){
- if(!model){
-  log("AI NOT READY - WAIT FOR MODEL");
-  return;
- }
-
- if(!video.src&&!video.srcObject){
-  log("NO VIDEO SOURCE");
-  return;
- }
-
- running=true;
- $("feed").textContent="LIVE ANALYSIS";
- $("badge").textContent="● COUNTING ACTIVE";
- $("det").textContent="ACTIVE";
- cancelAnimationFrame(frame);
- loop();
- log("TRAFFIC ANALYSIS STARTED");
+ if(!model){log("AI MODEL NOT READY");return}
+ if(!video.src&&!video.srcObject){log("NO VIDEO SOURCE");return}
+ running=true;$("feed").textContent="LIVE ANALYSIS";
+ $("badge").textContent="● TRACKING ACTIVE";$("det").textContent="ACTIVE";
+ cancelAnimationFrame(frame);loop();log("ANALYSIS STARTED");
 }
-
-$("upload").onchange=e=>{
- const file=e.target.files[0];
- if(!file)return;
-
- running=false;
- cancelAnimationFrame(frame);
-
- if(stream){
-  stream.getTracks().forEach(t=>t.stop());
-  stream=null;
- }
-
- if(url)URL.revokeObjectURL(url);
-
- url=URL.createObjectURL(file);
- video.srcObject=null;
- video.src=url;
- video.controls=true;
- video.load();
-
- resetCounts();
- $("placeholder").style.display="none";
- $("feed").textContent="VIDEO READY";
- log("VIDEO LOADED: "+file.name);
-
- video.onloadedmetadata=()=>{
-  resize();
-  log("VIDEO READY / "+video.videoWidth+"x"+video.videoHeight);
- };
-};
-
 function resetCounts(){
- tracks=[];
- nextID=1;
- total=0;
- inbound=0;
- outbound=0;
- totals={car:0,motorcycle:0,truck:0,bus:0,bicycle:0};
- events=[];
- metrics();
+ tracks=[];nextID=1;total=0;up=0;down=0;
+ counts={car:0,motorcycle:0,truck:0,bus:0,bicycle:0};events=[];metrics();
 }
-
+$("upload").onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ running=false;cancelAnimationFrame(frame);
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+ if(fileURL)URL.revokeObjectURL(fileURL);
+ fileURL=URL.createObjectURL(file);
+ video.srcObject=null;video.src=fileURL;video.controls=true;video.load();
+ resetCounts();$("placeholder").style.display="none";
+ $("feed").textContent="VIDEO READY";log("VIDEO LOADED: "+file.name);
+ video.onloadedmetadata=()=>{resize();log("VIDEO READY / "+video.videoWidth+"x"+video.videoHeight)};
+};
 $("play").onclick=async()=>{
- if(!model){
-  log("AI STILL LOADING OR ERROR");
-  return;
- }
- try{
-  await video.play();
-  start();
- }catch(e){
-  log("PLAY ERROR: "+e.message);
- }
+ if(!model){log("AI STILL LOADING OR MODEL ERROR");return}
+ try{await video.play();start()}catch(e){log("PLAY ERROR: "+e.message)}
 };
-
 $("pause").onclick=()=>{
- video.pause();
- running=false;
- cancelAnimationFrame(frame);
- $("det").textContent="PAUSED";
- $("badge").textContent="● PAUSED";
- log("ANALYSIS PAUSED");
+ video.pause();running=false;cancelAnimationFrame(frame);
+ $("det").textContent="PAUSED";$("badge").textContent="● PAUSED";log("PAUSED");
 };
-
 $("reset").onclick=()=>{
- running=false;
- cancelAnimationFrame(frame);
- video.pause();
-
+ running=false;cancelAnimationFrame(frame);video.pause();
  if(video.src)video.currentTime=0;
-
- resetCounts();
- ctx.clearRect(0,0,canvas.width,canvas.height);
-
- $("feed").textContent="STANDBY";
- $("badge").textContent="● STANDBY";
- $("det").textContent="STANDBY";
- log("COUNTERS RESET");
+ resetCounts();ctx.clearRect(0,0,canvas.width,canvas.height);
+ $("feed").textContent="STANDBY";$("badge").textContent="● STANDBY";
+ $("det").textContent="STANDBY";log("RESET COMPLETED");
 };
-
 $("camera").onclick=async()=>{
  try{
-  running=false;
-
-  if(stream)stream.getTracks().forEach(t=>t.stop());
-  if(url){URL.revokeObjectURL(url);url=null}
-
-  if(!navigator.mediaDevices?.getUserMedia){
-   throw new Error("Camera access unavailable. Use HTTPS.");
-  }
-
-  stream=await navigator.mediaDevices.getUserMedia({
-   video:{facingMode:"environment"},
-   audio:false
-  });
-
-  video.pause();
-  video.src="";
-  video.srcObject=stream;
-  video.controls=false;
-
-  await video.play();
-  resetCounts();
-
-  $("placeholder").style.display="none";
-  resize();
-  start();
-
-  $("feed").textContent="LIVE CAMERA";
-  log("CAMERA CONNECTED");
- }catch(e){
-  log("CAMERA ERROR: "+e.message);
- }
-};
-
-video.onended=()=>{
  running=false;
- cancelAnimationFrame(frame);
- $("feed").textContent="ANALYSIS COMPLETED";
- $("det").textContent="STANDBY";
- log("VIDEO FINISHED");
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ if(fileURL){URL.revokeObjectURL(fileURL);fileURL=null}
+ if(!navigator.mediaDevices?.getUserMedia)throw Error("Camera needs HTTPS");
+ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});
+ video.pause();video.removeAttribute("src");video.srcObject=stream;video.controls=false;
+ await video.play();resetCounts();$("placeholder").style.display="none";
+ resize();$("feed").textContent="LIVE CAMERA";start();log("CAMERA CONNECTED");
+ }catch(e){log("CAMERA ERROR: "+e.message)}
 };
-
+video.onended=()=>{running=false;cancelAnimationFrame(frame);$("feed").textContent="COMPLETED";$("det").textContent="STANDBY";log("VIDEO FINISHED")};
 window.addEventListener("resize",resize);
-
-/* IMPORTANT: call the actual initialization function */
 init();
 </script>
 </body>
